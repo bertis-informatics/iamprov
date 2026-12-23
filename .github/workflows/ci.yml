@@ -17,13 +17,13 @@ jobs:
       matrix:
         include:
           - name: Test
-            command: uv run --locked --extra mudata --group schema pytest
+            command: uv run --locked --group schema pytest
           - name: Lint
             command: uv run --locked --only-group dev ruff check .
           - name: Format
             command: uv run --locked --only-group dev ruff format --check .
           - name: Type check
-            command: uv run --locked --extra mudata mypy
+            command: uv run --locked mypy
           - name: Build
             command: uv build
 
