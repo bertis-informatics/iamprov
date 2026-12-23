@@ -1,0 +1,102 @@
+id: https://github.com/bertis-informatics/iamprov/activity
+name: iamprov_activity
+prefixes:
+  iamprov: https://github.com/bertis-informatics/iamprov#
+  linkml: https://w3id.org/linkml/
+  prov: http://www.w3.org/ns/prov#
+default_prefix: iamprov
+default_range: string
+imports:
+  - linkml:types
+  - parameter
+  - function
+  - environment
+  - runtime
+
+slots:
+  mutated:
+    range: MutationResult
+    inlined: true
+    inlined_as_list: false
+
+classes:
+  Activity:
+    description: One successful recorded invocation, including bound arguments and outputs.
+    broad_mappings: [prov:Activity]
+    attributes:
+      id:
+        description: Unique UUIDv4 for this call.
+        identifier: true
+        range: UUID
+        required: true
+      function_id:
+        description: Callable invoked by this activity.
+        range: Function
+        required: true
+        inlined: false
+      environment_id:
+        description: Process inventory used by this activity.
+        range: Environment
+        required: true
+        inlined: false
+      runtime_id:
+        description: Numerical settings at call entry.
+        range: Runtime
+        required: true
+        inlined: false
+      parameters:
+        description: All bound arguments including defaults, keyed by role.
+        range: ParameterMap
+        required: true
+        inlined: true
+      outputs:
+        description: States returned or assigned to declared mutation targets.
+        range: Outputs
+        required: true
+        inlined: true
+      started_at:
+        description: UTC time immediately before function execution.
+        range: Timestamp
+        required: true
+      ended_at:
+        description: UTC time immediately after the function returns.
+        range: Timestamp
+        required: true
+      duration_seconds:
+        description: Elapsed time inside the function, excluding recorder overhead.
+        range: Seconds
+        required: true
+      hash_duration_seconds:
+        description: Total data hashing time, separate from function execution.
+        range: Seconds
+        required: true
+
+  Outputs:
+    description: At least one output role is present. Both roles can refer to the same state.
+    slots: [mutated]
+    slot_usage:
+      mutated: {multivalued: true, minimum_cardinality: 1}
+    attributes:
+      returned:
+        description: Distinct output IDs in first-encounter order.
+        range: Entity
+        inlined: false
+        multivalued: true
+        minimum_cardinality: 1
+    any_of:
+      - slot_conditions:
+          returned: {value_presence: PRESENT}
+      - slot_conditions:
+          mutated: {value_presence: PRESENT}
+
+  MutationResult:
+    description: Post-call state keyed by the declared argument name.
+    attributes:
+      name:
+        description: Local map key, omitted from the embedded object.
+        key: true
+      entity_id:
+        description: ID of the state in this role.
+        range: Entity
+        required: true
+        inlined: false

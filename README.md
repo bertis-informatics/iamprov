@@ -24,6 +24,29 @@ uv sync --locked --extra mudata --group schema
 Use just `--extra mudata` for MuData support or `--group schema` for LinkML tooling.
 The `docs` and `benchmark` groups are also optional.
 
+## Provenance schema
+
+[iamprov.yaml](src/iamprov/schema/iamprov.yaml) is the LinkML entry point for a
+decoded history. Its version follows the package's major and minor components.
+The [example](tests/fixtures/provenance.json) shows a file reader returning an
+AnnData object followed by two in-place calls to the same normalization function.
+Data hashing is disabled, so both updates reuse the previous state with
+`unverified` continuity. Follow `head` to find the last output.
+
+Check the schema modules, the example and the model tests with Python 3.12.
+These commands use the optional `schema` group and require no MuData installation.
+
+```sh
+uv run --locked --group schema linkml validate src/iamprov/schema/*.yaml
+uv run --locked --group schema linkml validate -s src/iamprov/schema/iamprov.yaml tests/fixtures/provenance.json
+uv run --locked --group schema pytest tests/test_schema.py
+```
+
+The tests generate JSON Schema in memory with parameter subclasses enabled and
+implicit nulls disabled. They read JSON directly because the LinkML CLI may drop
+empty maps or literal nulls. See the [validation notes](docs/schema.md) for the
+checks that require additional validation.
+
 ## Checks
 
 ```sh

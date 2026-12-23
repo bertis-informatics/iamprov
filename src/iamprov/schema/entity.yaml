@@ -1,0 +1,75 @@
+id: https://github.com/bertis-informatics/iamprov/entity
+name: iamprov_entity
+prefixes:
+  iamprov: https://github.com/bertis-informatics/iamprov#
+  linkml: https://w3id.org/linkml/
+  prov: http://www.w3.org/ns/prov#
+default_prefix: iamprov
+default_range: string
+imports:
+  - linkml:types
+  - hash
+
+enums:
+  EntityType:
+    permissible_values:
+      AnnData:
+      MuData:
+
+slots:
+  modalities:
+    range: Modality
+    inlined: true
+    inlined_as_list: false
+  shape:
+    description: Ordered dimensions, with observations followed by variables for datasets.
+    range: Count
+    multivalued: true
+
+classes:
+  Entity:
+    description: A recorded state of a whole AnnData or MuData object.
+    broad_mappings: [prov:Entity]
+    slots: [shape, modalities]
+    slot_usage:
+      modalities: {multivalued: true, minimum_cardinality: 1}
+      shape: {required: true, minimum_cardinality: 2, maximum_cardinality: 2}
+    attributes:
+      id:
+        description: Unique UUIDv4 for this state.
+        identifier: true
+        range: UUID
+        required: true
+      type:
+        description: Dataset class for the whole recorded state.
+        range: EntityType
+        required: true
+      hash:
+        description: Verification information for the original data.
+        range: Hash
+        inlined: true
+        required: true
+      mismatch_entity_id:
+        description: Previous state at a detected gap. This comparison carries no derivation.
+        range: Entity
+        inlined: false
+    rules:
+      - preconditions:
+          slot_conditions:
+            type: {equals_string: MuData}
+        postconditions:
+          slot_conditions:
+            modalities: {value_presence: PRESENT}
+        elseconditions:
+          slot_conditions:
+            modalities: {value_presence: ABSENT}
+
+  Modality:
+    description: Shape of a modality keyed by its local name within MuData.
+    attributes:
+      name:
+        description: Local map key, omitted from the embedded object.
+        key: true
+    slots: [shape]
+    slot_usage:
+      shape: {required: true, minimum_cardinality: 2, maximum_cardinality: 2}

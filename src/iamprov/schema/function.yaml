@@ -1,0 +1,113 @@
+id: https://github.com/bertis-informatics/iamprov/function
+name: iamprov_function
+prefixes:
+  iamprov: https://github.com/bertis-informatics/iamprov#
+  linkml: https://w3id.org/linkml/
+  prov: http://www.w3.org/ns/prov#
+default_prefix: iamprov
+default_range: string
+imports:
+  - linkml:types
+  - types
+
+enums:
+  FunctionOrigin:
+    permissible_values:
+      package:
+      custom:
+
+slots:
+  values:
+    range: ValueAnnotation
+    inlined: true
+    inlined_as_list: false
+  cv:
+    description: Sorted, distinct accessions for the annotated scope.
+    range: CURIE
+    multivalued: true
+    minimum_cardinality: 1
+
+classes:
+  Function:
+    description: Callable identity and semantic annotations shared across invocations.
+    broad_mappings: [prov:Plan]
+    slots: [cv]
+    attributes:
+      id:
+        description: SHA-256 of the normalized record excluding its own ID.
+        identifier: true
+        range: SHA256Digest
+        required: true
+      origin:
+        description: Selects package version or custom source identity.
+        range: FunctionOrigin
+        required: true
+      module:
+        description: Python module defining the callable.
+        range: string
+        required: true
+      qualname:
+        description: Qualified name within the defining module.
+        range: string
+        required: true
+      package:
+        description: Normalized name of the providing distribution.
+        range: DistributionName
+      version:
+        description: Installed distribution version.
+        range: string
+      source_digest:
+        description: SHA-256 of normalized custom source, even when data hashing is disabled.
+        range: SHA256Digest
+      parameter_annotations:
+        description: Annotations keyed by argument name, independent of bound values.
+        range: ParameterAnnotation
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+        minimum_cardinality: 1
+    rules:
+      - preconditions:
+          slot_conditions:
+            origin: {equals_string: package}
+        postconditions:
+          slot_conditions:
+            package: {value_presence: PRESENT}
+            version: {value_presence: PRESENT}
+            source_digest: {value_presence: ABSENT}
+        elseconditions:
+          slot_conditions:
+            source_digest: {value_presence: PRESENT}
+          none_of:
+            - slot_conditions:
+                package: {value_presence: PRESENT}
+            - slot_conditions:
+                version: {value_presence: PRESENT}
+
+  ParameterAnnotation:
+    description: Terms for an argument, its fixed unit or its exact string values.
+    slots: [cv, values]
+    slot_usage:
+      values: {multivalued: true, minimum_cardinality: 1}
+    attributes:
+      name:
+        description: Local map key, omitted from the embedded object.
+        key: true
+      unit_cv:
+        description: One fixed unit accession for this parameter.
+        range: CURIE
+    any_of:
+      - slot_conditions:
+          cv: {value_presence: PRESENT}
+      - slot_conditions:
+          unit_cv: {value_presence: PRESENT}
+      - slot_conditions:
+          values: {value_presence: PRESENT}
+
+  ValueAnnotation:
+    description: Terms attached to one exact string value.
+    attributes:
+      value: {key: true}
+    slots: [cv]
+    slot_usage:
+      cv: {required: true}

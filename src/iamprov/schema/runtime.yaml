@@ -1,0 +1,105 @@
+id: https://github.com/bertis-informatics/iamprov/runtime
+name: iamprov_runtime
+prefixes:
+  iamprov: https://github.com/bertis-informatics/iamprov#
+  linkml: https://w3id.org/linkml/
+  prov: http://www.w3.org/ns/prov#
+default_prefix: iamprov
+default_range: string
+imports:
+  - linkml:types
+  - types
+
+enums:
+  NumpyErrorMode:
+    permissible_values:
+      ignore:
+      warn:
+      raise:
+      call:
+      print:
+      log:
+
+classes:
+  Runtime:
+    description: Numerical settings in effect immediately before a call.
+    broad_mappings: [prov:Entity]
+    attributes:
+      id:
+        description: SHA-256 of the normalized record excluding its own ID.
+        identifier: true
+        range: SHA256Digest
+        required: true
+      numpy_errors:
+        description: Floating-point error handling at call entry.
+        range: RuntimeNumpyErrors
+        required: true
+        inlined: true
+      thread:
+        description: Configured thread environment variables at call entry.
+        range: RuntimeThread
+        required: true
+        inlined: true
+
+  RuntimeNumpyErrors:
+    description: Floating-point error modes reported by numpy.geterr().
+    attributes:
+      divide:
+        description: Division by zero.
+        range: NumpyErrorMode
+        required: true
+      over:
+        description: Floating-point overflow.
+        range: NumpyErrorMode
+        required: true
+      under:
+        description: Floating-point underflow.
+        range: NumpyErrorMode
+        required: true
+      invalid:
+        description: Invalid floating-point operations.
+        range: NumpyErrorMode
+        required: true
+
+  RuntimeThread:
+    description: Original strings for configured variables. An empty map means all were unset.
+    attributes:
+      OMP_NUM_THREADS:
+        description: Exact string value of OMP_NUM_THREADS when set.
+        range: string
+      OMP_THREAD_LIMIT:
+        description: Exact string value of OMP_THREAD_LIMIT when set.
+        range: string
+      OMP_DYNAMIC:
+        description: Exact string value of OMP_DYNAMIC when set.
+        range: string
+      MKL_NUM_THREADS:
+        description: Exact string value of MKL_NUM_THREADS when set.
+        range: string
+      MKL_DYNAMIC:
+        description: Exact string value of MKL_DYNAMIC when set.
+        range: string
+      MKL_DOMAIN_NUM_THREADS:
+        description: Exact string value of MKL_DOMAIN_NUM_THREADS when set.
+        range: string
+      OPENBLAS_NUM_THREADS:
+        description: Exact string value of OPENBLAS_NUM_THREADS when set.
+        range: string
+      OPENBLAS_DEFAULT_NUM_THREADS:
+        description: Exact string value of OPENBLAS_DEFAULT_NUM_THREADS when set.
+        range: string
+      BLIS_NUM_THREADS:
+        description: Exact string value of BLIS_NUM_THREADS when set.
+        range: string
+      VECLIB_MAXIMUM_THREADS:
+        description: Exact string value of VECLIB_MAXIMUM_THREADS when set.
+        range: string
+      NUMEXPR_NUM_THREADS:
+        description: Exact string value of NUMEXPR_NUM_THREADS when set.
+        range: string
+      NUMEXPR_MAX_THREADS:
+        description: Exact string value of NUMEXPR_MAX_THREADS when set.
+        range: string
+      NUMBA_NUM_THREADS:
+        description: Exact string value of NUMBA_NUM_THREADS when set.
+        range: string

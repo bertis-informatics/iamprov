@@ -1,0 +1,167 @@
+id: https://github.com/bertis-informatics/iamprov/parameter
+name: iamprov_parameter
+prefixes:
+  iamprov: https://github.com/bertis-informatics/iamprov#
+  linkml: https://w3id.org/linkml/
+default_prefix: iamprov
+default_range: string
+imports:
+  - linkml:types
+  - entity
+
+enums:
+  ParameterKind:
+    permissible_values:
+      entity:
+      literal:
+      summary:
+      file:
+      unsupported:
+      collection:
+  ContinuityStatus:
+    permissible_values:
+      initial:
+      verified:
+      mismatch:
+      unverified:
+  ParameterReason:
+    permissible_values:
+      type_policy:
+      non_string_keys:
+      non_json_serializable:
+      size_limit_exceeded:
+      unsupported_type:
+      serialization_error:
+
+classes:
+  ParameterMap:
+    description: Argument names or nested string keys mapped to their parameter records.
+    extra_slots:
+      range_expression:
+        range: Parameter
+        inlined: true
+        required: true
+
+  Parameter:
+    abstract: true
+    description: A bound argument or a child within a collection.
+    attributes:
+      kind:
+        description: Representation chosen for this argument.
+        range: ParameterKind
+        required: true
+      type:
+        description: Fully qualified Python type of the original argument.
+        range: string
+        required: true
+
+  EntityParameter:
+    is_a: Parameter
+    slot_usage:
+      kind: {equals_string: entity}
+    attributes:
+      entity_id:
+        description: ID of the state in this role.
+        range: Entity
+        inlined: false
+        required: true
+      continuity:
+        description: Comparison with the previous state at input time for this call.
+        range: ContinuityStatus
+        required: true
+
+  LiteralParameter:
+    is_a: Parameter
+    slot_usage:
+      kind: {equals_string: literal}
+    slots: [shape]
+    attributes:
+      dtype:
+        description: Original scalar or array data type when available.
+        range: string
+      value:
+        description: Required opaque JSON value, including null, mixed arrays and dictionaries.
+        required: true
+        any_of:
+          - {range: JsonValue, inlined: true}
+          # Literal arrays may themselves contain arbitrary arrays.
+          - {multivalued: true}
+
+  JsonValue:
+    class_uri: linkml:Any
+    description: Opaque JSON data. Object keys never act as parameter discriminators.
+
+  SummaryParameter:
+    is_a: Parameter
+    slot_usage:
+      kind: {equals_string: summary}
+    slots: [shape]
+    attributes:
+      dtype:
+        description: Original scalar or array data type when available.
+        range: string
+      reason:
+        description: Why the recorder omitted the full value.
+        range: ParameterReason
+        required: true
+        equals_string_in: [type_policy, non_string_keys, non_json_serializable,
+                           size_limit_exceeded, serialization_error]
+      hash:
+        description: Verification information for the original data.
+        range: Hash
+        inlined: true
+        required: true
+
+  FileParameter:
+    is_a: Parameter
+    slot_usage:
+      kind: {equals_string: file}
+    attributes:
+      file:
+        description: Metadata captured before invoking the function.
+        range: FileMetadata
+        inlined: true
+        required: true
+      hash:
+        description: Verification information for the original data.
+        range: Hash
+        inlined: true
+        required: true
+
+  FileMetadata:
+    description: Declared source file or directory at call time.
+    attributes:
+      path:
+        description: Absolute path on the source system.
+        range: string
+        required: true
+      is_directory:
+        description: True for a directory and false for a single file.
+        range: boolean
+        required: true
+      size_bytes:
+        description: Exact logical size, including zero. Omit if unknown.
+        range: Count
+
+  UnsupportedParameter:
+    is_a: Parameter
+    slot_usage:
+      kind: {equals_string: unsupported}
+    attributes:
+      reason:
+        description: Why the recorder omitted the full value.
+        range: ParameterReason
+        required: true
+        equals_string_in: [unsupported_type, serialization_error]
+
+  CollectionParameter:
+    is_a: Parameter
+    slot_usage:
+      kind: {equals_string: collection}
+    attributes:
+      value:
+        description: An ordered list or string-keyed map of nested parameters.
+        required: true
+        any_of:
+          - {range: Parameter, inlined: true, multivalued: true, inlined_as_list: true}
+          - {range: ParameterMap, inlined: true}
