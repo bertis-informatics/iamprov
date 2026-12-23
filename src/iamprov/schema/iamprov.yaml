@@ -1,0 +1,66 @@
+id: https://github.com/bertis-informatics/iamprov
+name: iamprov
+version: "0.1"
+prefixes:
+  iamprov: https://github.com/bertis-informatics/iamprov#
+  linkml: https://w3id.org/linkml/
+default_prefix: iamprov
+default_range: string
+imports:
+  - linkml:types
+  - activity
+
+classes:
+  Provenance:
+    tree_root: true
+    description: The complete provenance history carried by one result.
+    attributes:
+      schema_version:
+        description: Major and minor version of the schema used to record this history.
+        range: SchemaVersion
+        required: true
+      head:
+        description: Latest recorded state of this result.
+        range: Entity
+        inlined: false
+        required: true
+      entities:
+        description: Recorded dataset states keyed by UUID.
+        range: Entity
+        required: true
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+        minimum_cardinality: 1
+      activities:
+        description: Recorded calls keyed by UUID.
+        range: Activity
+        required: true
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+        minimum_cardinality: 1
+      functions:
+        description: Callable descriptions keyed by metadata digest.
+        range: Function
+        required: true
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+        minimum_cardinality: 1
+      environments:
+        description: Process inventories keyed by metadata digest.
+        range: Environment
+        required: true
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+        minimum_cardinality: 1
+      runtimes:
+        description: Numerical settings keyed by metadata digest.
+        range: Runtime
+        required: true
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+        minimum_cardinality: 1

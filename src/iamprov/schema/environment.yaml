@@ -1,0 +1,83 @@
+id: https://github.com/bertis-informatics/iamprov/environment
+name: iamprov_environment
+prefixes:
+  iamprov: https://github.com/bertis-informatics/iamprov#
+  linkml: https://w3id.org/linkml/
+  prov: http://www.w3.org/ns/prov#
+default_prefix: iamprov
+default_range: string
+imports:
+  - linkml:types
+  - types
+
+classes:
+  Environment:
+    description: Software and hardware available to the process.
+    broad_mappings: [prov:Entity]
+    attributes:
+      id:
+        description: SHA-256 of the normalized record excluding its own ID.
+        identifier: true
+        range: SHA256Digest
+        required: true
+      python_version:
+        description: Interpreter version including the patch component.
+        range: string
+        required: true
+      python_implementation:
+        description: Interpreter implementation such as CPython.
+        range: string
+        required: true
+      os_system:
+        description: Operating system family reported by platform.system().
+        range: string
+        required: true
+      os_release:
+        description: System release reported by platform.release().
+        range: string
+        required: true
+      os_name:
+        description: Human-readable OS or distribution name.
+        range: string
+      os_version:
+        description: Operating system or distribution version.
+        range: string
+      packages:
+        description: Installed distributions keyed by normalized name. May be empty.
+        range: PackageVersion
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+        required: true
+      cpu_architecture:
+        description: Processor architecture visible to the interpreter.
+        range: string
+        required: true
+      cpu_model:
+        description: Processor model when available.
+        range: string
+      memory_bytes:
+        description: Total physical memory in bytes.
+        range: Count
+      gpus:
+        description: Sorted visible devices with duplicates. Omit when enumeration fails.
+        range: string
+        multivalued: true
+      nvidia_driver_version:
+        description: Detected NVIDIA driver version.
+        range: string
+      cuda_supported_version:
+        description: Maximum CUDA version supported by the driver.
+        pattern: '^[0-9]+\.[0-9]+$'
+
+  PackageVersion:
+    description: Installed version of a distribution in the package inventory.
+    attributes:
+      name:
+        description: Local map key, omitted from the embedded object.
+        key: true
+        range: DistributionName
+      version:
+        description: Installed distribution version.
+        range: string
+        required: true

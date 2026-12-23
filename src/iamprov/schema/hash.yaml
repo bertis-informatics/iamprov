@@ -1,0 +1,70 @@
+id: https://github.com/bertis-informatics/iamprov/hash
+name: iamprov_hash
+prefixes:
+  iamprov: https://github.com/bertis-informatics/iamprov#
+  linkml: https://w3id.org/linkml/
+default_prefix: iamprov
+default_range: string
+imports:
+  - linkml:types
+  - types
+
+enums:
+  HashStatus:
+    permissible_values:
+      completed:
+      disabled:
+      failed:
+
+classes:
+  Hash:
+    description: Outcome of a single data hash attempt, independent of metadata IDs.
+    attributes:
+      status:
+        description: Outcome of hashing this target.
+        range: HashStatus
+        required: true
+      policy_version:
+        description: Positive decimal version of the data hash policy, independent of schema_version.
+        pattern: '^[1-9][0-9]*$'
+      digest:
+        description: Lowercase hexadecimal bytes with length determined by the policy.
+        pattern: '^([0-9a-f]{2})+$'
+      duration_seconds:
+        description: Elapsed time for this operation in seconds.
+        range: Seconds
+      failure_reason:
+        description: Explanation of a failed hash attempt.
+        range: string
+    rules:
+      - preconditions:
+          slot_conditions:
+            status: {equals_string: completed}
+        postconditions:
+          slot_conditions:
+            policy_version: {value_presence: PRESENT}
+            digest: {value_presence: PRESENT}
+        elseconditions:
+          none_of:
+            - slot_conditions:
+                policy_version: {value_presence: PRESENT}
+            - slot_conditions:
+                digest: {value_presence: PRESENT}
+      - preconditions:
+          slot_conditions:
+            status: {equals_string: failed}
+        postconditions:
+          slot_conditions:
+            failure_reason: {value_presence: PRESENT}
+        elseconditions:
+          slot_conditions:
+            failure_reason: {value_presence: ABSENT}
+      - preconditions:
+          slot_conditions:
+            status: {equals_string: disabled}
+        postconditions:
+          slot_conditions:
+            duration_seconds: {value_presence: ABSENT}
+        elseconditions:
+          slot_conditions:
+            duration_seconds: {value_presence: PRESENT}

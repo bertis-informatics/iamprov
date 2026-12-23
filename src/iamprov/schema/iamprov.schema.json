@@ -1,0 +1,1940 @@
+{
+  "$defs": {
+    "Activity": {
+      "additionalProperties": false,
+      "description": "One successful recorded invocation, including bound arguments and outputs.",
+      "properties": {
+        "duration_seconds": {
+          "description": "Elapsed time inside the function, excluding recorder overhead.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "ended_at": {
+          "description": "UTC time immediately after the function returns.",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "type": "string"
+        },
+        "environment_id": {
+          "description": "Process inventory used by this activity.",
+          "type": "string"
+        },
+        "function_id": {
+          "description": "Callable invoked by this activity.",
+          "type": "string"
+        },
+        "hash_duration_seconds": {
+          "description": "Total data hashing time, separate from function execution.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "id": {
+          "description": "Unique UUIDv4 for this call.",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+          "type": "string"
+        },
+        "outputs": {
+          "$ref": "#/$defs/Outputs",
+          "description": "States returned or assigned to declared mutation targets."
+        },
+        "parameters": {
+          "$ref": "#/$defs/ParameterMap",
+          "description": "All bound arguments including defaults, keyed by role."
+        },
+        "runtime_id": {
+          "description": "Numerical settings at call entry.",
+          "type": "string"
+        },
+        "started_at": {
+          "description": "UTC time immediately before function execution.",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "function_id",
+        "environment_id",
+        "runtime_id",
+        "parameters",
+        "outputs",
+        "started_at",
+        "ended_at",
+        "duration_seconds",
+        "hash_duration_seconds"
+      ],
+      "title": "Activity",
+      "type": "object"
+    },
+    "Activity__identifier_optional": {
+      "additionalProperties": false,
+      "description": "One successful recorded invocation, including bound arguments and outputs.",
+      "properties": {
+        "duration_seconds": {
+          "description": "Elapsed time inside the function, excluding recorder overhead.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "ended_at": {
+          "description": "UTC time immediately after the function returns.",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "type": "string"
+        },
+        "environment_id": {
+          "description": "Process inventory used by this activity.",
+          "type": "string"
+        },
+        "function_id": {
+          "description": "Callable invoked by this activity.",
+          "type": "string"
+        },
+        "hash_duration_seconds": {
+          "description": "Total data hashing time, separate from function execution.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "id": {
+          "description": "Unique UUIDv4 for this call.",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+          "type": "string"
+        },
+        "outputs": {
+          "$ref": "#/$defs/Outputs",
+          "description": "States returned or assigned to declared mutation targets."
+        },
+        "parameters": {
+          "$ref": "#/$defs/ParameterMap",
+          "description": "All bound arguments including defaults, keyed by role."
+        },
+        "runtime_id": {
+          "description": "Numerical settings at call entry.",
+          "type": "string"
+        },
+        "started_at": {
+          "description": "UTC time immediately before function execution.",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "function_id",
+        "environment_id",
+        "runtime_id",
+        "parameters",
+        "outputs",
+        "started_at",
+        "ended_at",
+        "duration_seconds",
+        "hash_duration_seconds"
+      ],
+      "title": "Activity",
+      "type": "object"
+    },
+    "CollectionParameter": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ParameterKind",
+          "const": "collection",
+          "description": "Representation chosen for this argument."
+        },
+        "type": {
+          "description": "Fully qualified Python type of the original argument.",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/EntityParameter"
+                  },
+                  {
+                    "$ref": "#/$defs/LiteralParameter"
+                  },
+                  {
+                    "$ref": "#/$defs/SummaryParameter"
+                  },
+                  {
+                    "$ref": "#/$defs/FileParameter"
+                  },
+                  {
+                    "$ref": "#/$defs/UnsupportedParameter"
+                  },
+                  {
+                    "$ref": "#/$defs/CollectionParameter"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/ParameterMap"
+            }
+          ],
+          "description": "An ordered list or string-keyed map of nested parameters."
+        }
+      },
+      "required": [
+        "value",
+        "kind",
+        "type"
+      ],
+      "title": "CollectionParameter",
+      "type": "object"
+    },
+    "ContinuityStatus": {
+      "description": "",
+      "enum": [
+        "initial",
+        "verified",
+        "mismatch",
+        "unverified"
+      ],
+      "title": "ContinuityStatus",
+      "type": "string"
+    },
+    "Entity": {
+      "additionalProperties": false,
+      "description": "A recorded state of a whole AnnData or MuData object.",
+      "else": {
+        "not": {
+          "required": [
+            "modalities"
+          ]
+        },
+        "properties": {
+          "modalities": {}
+        }
+      },
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MuData"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "properties": {
+        "hash": {
+          "$ref": "#/$defs/Hash",
+          "description": "Verification information for the original data."
+        },
+        "id": {
+          "description": "Unique UUIDv4 for this state.",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+          "type": "string"
+        },
+        "mismatch_entity_id": {
+          "description": "Previous state at a detected gap. This comparison carries no derivation.",
+          "type": "string"
+        },
+        "modalities": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Modality__identifier_optional"
+              },
+              {
+                "description": "Ordered dimensions, with observations followed by variables for datasets.",
+                "items": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              }
+            ]
+          },
+          "minProperties": 1,
+          "type": "object"
+        },
+        "shape": {
+          "description": "Ordered dimensions, with observations followed by variables for datasets.",
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "type": {
+          "$ref": "#/$defs/EntityType",
+          "description": "Dataset class for the whole recorded state."
+        }
+      },
+      "required": [
+        "shape",
+        "id",
+        "type",
+        "hash"
+      ],
+      "then": {
+        "properties": {
+          "modalities": {}
+        },
+        "required": [
+          "modalities"
+        ]
+      },
+      "title": "Entity",
+      "type": "object"
+    },
+    "EntityParameter": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "continuity": {
+          "$ref": "#/$defs/ContinuityStatus",
+          "description": "Comparison with the previous state at input time for this call."
+        },
+        "entity_id": {
+          "description": "ID of the state in this role.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ParameterKind",
+          "const": "entity",
+          "description": "Representation chosen for this argument."
+        },
+        "type": {
+          "description": "Fully qualified Python type of the original argument.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity_id",
+        "continuity",
+        "kind",
+        "type"
+      ],
+      "title": "EntityParameter",
+      "type": "object"
+    },
+    "EntityType": {
+      "description": "",
+      "enum": [
+        "AnnData",
+        "MuData"
+      ],
+      "title": "EntityType",
+      "type": "string"
+    },
+    "Entity__identifier_optional": {
+      "additionalProperties": false,
+      "description": "A recorded state of a whole AnnData or MuData object.",
+      "else": {
+        "not": {
+          "required": [
+            "modalities"
+          ]
+        },
+        "properties": {
+          "modalities": {}
+        }
+      },
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MuData"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "properties": {
+        "hash": {
+          "$ref": "#/$defs/Hash",
+          "description": "Verification information for the original data."
+        },
+        "id": {
+          "description": "Unique UUIDv4 for this state.",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+          "type": "string"
+        },
+        "mismatch_entity_id": {
+          "description": "Previous state at a detected gap. This comparison carries no derivation.",
+          "type": "string"
+        },
+        "modalities": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Modality__identifier_optional"
+              },
+              {
+                "description": "Ordered dimensions, with observations followed by variables for datasets.",
+                "items": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              }
+            ]
+          },
+          "minProperties": 1,
+          "type": "object"
+        },
+        "shape": {
+          "description": "Ordered dimensions, with observations followed by variables for datasets.",
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "type": {
+          "$ref": "#/$defs/EntityType",
+          "description": "Dataset class for the whole recorded state."
+        }
+      },
+      "required": [
+        "shape",
+        "type",
+        "hash"
+      ],
+      "then": {
+        "properties": {
+          "modalities": {}
+        },
+        "required": [
+          "modalities"
+        ]
+      },
+      "title": "Entity",
+      "type": "object"
+    },
+    "Environment": {
+      "additionalProperties": false,
+      "description": "Software and hardware available to the process.",
+      "properties": {
+        "cpu_architecture": {
+          "description": "Processor architecture visible to the interpreter.",
+          "type": "string"
+        },
+        "cpu_model": {
+          "description": "Processor model when available.",
+          "type": "string"
+        },
+        "cuda_supported_version": {
+          "description": "Maximum CUDA version supported by the driver.",
+          "pattern": "^[0-9]+\\.[0-9]+$",
+          "type": "string"
+        },
+        "gpus": {
+          "description": "Sorted visible devices with duplicates. Omit when enumeration fails.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "SHA-256 of the normalized record excluding its own ID.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "memory_bytes": {
+          "description": "Total physical memory in bytes.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nvidia_driver_version": {
+          "description": "Detected NVIDIA driver version.",
+          "type": "string"
+        },
+        "os_name": {
+          "description": "Human-readable OS or distribution name.",
+          "type": "string"
+        },
+        "os_release": {
+          "description": "System release reported by platform.release().",
+          "type": "string"
+        },
+        "os_system": {
+          "description": "Operating system family reported by platform.system().",
+          "type": "string"
+        },
+        "os_version": {
+          "description": "Operating system or distribution version.",
+          "type": "string"
+        },
+        "packages": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PackageVersion__identifier_optional"
+              },
+              {
+                "description": "Installed distribution version.",
+                "type": "string"
+              }
+            ]
+          },
+          "description": "Installed distributions keyed by normalized name. May be empty.",
+          "type": "object"
+        },
+        "python_implementation": {
+          "description": "Interpreter implementation such as CPython.",
+          "type": "string"
+        },
+        "python_version": {
+          "description": "Interpreter version including the patch component.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "python_version",
+        "python_implementation",
+        "os_system",
+        "os_release",
+        "packages",
+        "cpu_architecture"
+      ],
+      "title": "Environment",
+      "type": "object"
+    },
+    "Environment__identifier_optional": {
+      "additionalProperties": false,
+      "description": "Software and hardware available to the process.",
+      "properties": {
+        "cpu_architecture": {
+          "description": "Processor architecture visible to the interpreter.",
+          "type": "string"
+        },
+        "cpu_model": {
+          "description": "Processor model when available.",
+          "type": "string"
+        },
+        "cuda_supported_version": {
+          "description": "Maximum CUDA version supported by the driver.",
+          "pattern": "^[0-9]+\\.[0-9]+$",
+          "type": "string"
+        },
+        "gpus": {
+          "description": "Sorted visible devices with duplicates. Omit when enumeration fails.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "SHA-256 of the normalized record excluding its own ID.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "memory_bytes": {
+          "description": "Total physical memory in bytes.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nvidia_driver_version": {
+          "description": "Detected NVIDIA driver version.",
+          "type": "string"
+        },
+        "os_name": {
+          "description": "Human-readable OS or distribution name.",
+          "type": "string"
+        },
+        "os_release": {
+          "description": "System release reported by platform.release().",
+          "type": "string"
+        },
+        "os_system": {
+          "description": "Operating system family reported by platform.system().",
+          "type": "string"
+        },
+        "os_version": {
+          "description": "Operating system or distribution version.",
+          "type": "string"
+        },
+        "packages": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PackageVersion__identifier_optional"
+              },
+              {
+                "description": "Installed distribution version.",
+                "type": "string"
+              }
+            ]
+          },
+          "description": "Installed distributions keyed by normalized name. May be empty.",
+          "type": "object"
+        },
+        "python_implementation": {
+          "description": "Interpreter implementation such as CPython.",
+          "type": "string"
+        },
+        "python_version": {
+          "description": "Interpreter version including the patch component.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "python_version",
+        "python_implementation",
+        "os_system",
+        "os_release",
+        "packages",
+        "cpu_architecture"
+      ],
+      "title": "Environment",
+      "type": "object"
+    },
+    "FileMetadata": {
+      "additionalProperties": false,
+      "description": "Declared source file or directory at call time.",
+      "properties": {
+        "is_directory": {
+          "description": "True for a directory and false for a single file.",
+          "type": "boolean"
+        },
+        "path": {
+          "description": "Absolute path on the source system.",
+          "type": "string"
+        },
+        "size_bytes": {
+          "description": "Exact logical size, including zero. Omit if unknown.",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "is_directory"
+      ],
+      "title": "FileMetadata",
+      "type": "object"
+    },
+    "FileParameter": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/FileMetadata",
+          "description": "Metadata captured before invoking the function."
+        },
+        "hash": {
+          "$ref": "#/$defs/Hash",
+          "description": "Verification information for the original data."
+        },
+        "kind": {
+          "$ref": "#/$defs/ParameterKind",
+          "const": "file",
+          "description": "Representation chosen for this argument."
+        },
+        "type": {
+          "description": "Fully qualified Python type of the original argument.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "hash",
+        "kind",
+        "type"
+      ],
+      "title": "FileParameter",
+      "type": "object"
+    },
+    "Function": {
+      "additionalProperties": false,
+      "description": "Callable identity and semantic annotations shared across invocations.",
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "properties": {
+                "package": {}
+              },
+              "required": [
+                "package"
+              ]
+            },
+            {
+              "properties": {
+                "version": {}
+              },
+              "required": [
+                "version"
+              ]
+            }
+          ]
+        },
+        "properties": {
+          "source_digest": {}
+        },
+        "required": [
+          "source_digest"
+        ]
+      },
+      "if": {
+        "properties": {
+          "origin": {
+            "const": "package"
+          }
+        },
+        "required": [
+          "origin"
+        ]
+      },
+      "properties": {
+        "cv": {
+          "description": "Sorted, distinct accessions for the annotated scope.",
+          "items": {
+            "pattern": "^[^:\\s]+:\\S+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "id": {
+          "description": "SHA-256 of the normalized record excluding its own ID.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "module": {
+          "description": "Python module defining the callable.",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/FunctionOrigin",
+          "description": "Selects package version or custom source identity."
+        },
+        "package": {
+          "description": "Normalized name of the providing distribution.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "parameter_annotations": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ParameterAnnotation__identifier_optional"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "Annotations keyed by argument name, independent of bound values.",
+          "minProperties": 1,
+          "type": "object"
+        },
+        "qualname": {
+          "description": "Qualified name within the defining module.",
+          "type": "string"
+        },
+        "source_digest": {
+          "description": "SHA-256 of normalized custom source, even when data hashing is disabled.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed distribution version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "origin",
+        "module",
+        "qualname"
+      ],
+      "then": {
+        "not": {
+          "required": [
+            "source_digest"
+          ]
+        },
+        "properties": {
+          "package": {},
+          "source_digest": {},
+          "version": {}
+        },
+        "required": [
+          "package",
+          "version"
+        ]
+      },
+      "title": "Function",
+      "type": "object"
+    },
+    "FunctionOrigin": {
+      "description": "",
+      "enum": [
+        "package",
+        "custom"
+      ],
+      "title": "FunctionOrigin",
+      "type": "string"
+    },
+    "Function__identifier_optional": {
+      "additionalProperties": false,
+      "description": "Callable identity and semantic annotations shared across invocations.",
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "properties": {
+                "package": {}
+              },
+              "required": [
+                "package"
+              ]
+            },
+            {
+              "properties": {
+                "version": {}
+              },
+              "required": [
+                "version"
+              ]
+            }
+          ]
+        },
+        "properties": {
+          "source_digest": {}
+        },
+        "required": [
+          "source_digest"
+        ]
+      },
+      "if": {
+        "properties": {
+          "origin": {
+            "const": "package"
+          }
+        },
+        "required": [
+          "origin"
+        ]
+      },
+      "properties": {
+        "cv": {
+          "description": "Sorted, distinct accessions for the annotated scope.",
+          "items": {
+            "pattern": "^[^:\\s]+:\\S+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "id": {
+          "description": "SHA-256 of the normalized record excluding its own ID.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "module": {
+          "description": "Python module defining the callable.",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/FunctionOrigin",
+          "description": "Selects package version or custom source identity."
+        },
+        "package": {
+          "description": "Normalized name of the providing distribution.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "parameter_annotations": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ParameterAnnotation__identifier_optional"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "Annotations keyed by argument name, independent of bound values.",
+          "minProperties": 1,
+          "type": "object"
+        },
+        "qualname": {
+          "description": "Qualified name within the defining module.",
+          "type": "string"
+        },
+        "source_digest": {
+          "description": "SHA-256 of normalized custom source, even when data hashing is disabled.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed distribution version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "origin",
+        "module",
+        "qualname"
+      ],
+      "then": {
+        "not": {
+          "required": [
+            "source_digest"
+          ]
+        },
+        "properties": {
+          "package": {},
+          "source_digest": {},
+          "version": {}
+        },
+        "required": [
+          "package",
+          "version"
+        ]
+      },
+      "title": "Function",
+      "type": "object"
+    },
+    "Hash": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "properties": {
+                    "policy_version": {}
+                  },
+                  "required": [
+                    "policy_version"
+                  ]
+                },
+                {
+                  "properties": {
+                    "digest": {}
+                  },
+                  "required": [
+                    "digest"
+                  ]
+                }
+              ]
+            }
+          },
+          "if": {
+            "properties": {
+              "status": {
+                "const": "completed"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "digest": {},
+              "policy_version": {}
+            },
+            "required": [
+              "policy_version",
+              "digest"
+            ]
+          }
+        },
+        {
+          "else": {
+            "not": {
+              "required": [
+                "failure_reason"
+              ]
+            },
+            "properties": {
+              "failure_reason": {}
+            }
+          },
+          "if": {
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "failure_reason": {}
+            },
+            "required": [
+              "failure_reason"
+            ]
+          }
+        },
+        {
+          "else": {
+            "properties": {
+              "duration_seconds": {}
+            },
+            "required": [
+              "duration_seconds"
+            ]
+          },
+          "if": {
+            "properties": {
+              "status": {
+                "const": "disabled"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "duration_seconds"
+              ]
+            },
+            "properties": {
+              "duration_seconds": {}
+            }
+          }
+        }
+      ],
+      "description": "Outcome of a single data hash attempt, independent of metadata IDs.",
+      "properties": {
+        "digest": {
+          "description": "Lowercase hexadecimal bytes with length determined by the policy.",
+          "pattern": "^([0-9a-f]{2})+$",
+          "type": "string"
+        },
+        "duration_seconds": {
+          "description": "Elapsed time for this operation in seconds.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "failure_reason": {
+          "description": "Explanation of a failed hash attempt.",
+          "type": "string"
+        },
+        "policy_version": {
+          "description": "Positive decimal version of the data hash policy, independent of schema_version.",
+          "pattern": "^[1-9][0-9]*$",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/HashStatus",
+          "description": "Outcome of hashing this target."
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "Hash",
+      "type": "object"
+    },
+    "HashStatus": {
+      "description": "",
+      "enum": [
+        "completed",
+        "disabled",
+        "failed"
+      ],
+      "title": "HashStatus",
+      "type": "string"
+    },
+    "JsonValue": {
+      "additionalProperties": true,
+      "description": "Opaque JSON data. Object keys never act as parameter discriminators.",
+      "title": "JsonValue",
+      "type": [
+        "null",
+        "boolean",
+        "object",
+        "number",
+        "string"
+      ]
+    },
+    "LiteralParameter": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "dtype": {
+          "description": "Original scalar or array data type when available.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ParameterKind",
+          "const": "literal",
+          "description": "Representation chosen for this argument."
+        },
+        "shape": {
+          "description": "Ordered dimensions, with observations followed by variables for datasets.",
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "type": {
+          "description": "Fully qualified Python type of the original argument.",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonValue"
+            },
+            {
+              "items": {},
+              "type": "array"
+            }
+          ],
+          "description": "Required opaque JSON value, including null, mixed arrays and dictionaries."
+        }
+      },
+      "required": [
+        "value",
+        "kind",
+        "type"
+      ],
+      "title": "LiteralParameter",
+      "type": "object"
+    },
+    "Modality": {
+      "additionalProperties": false,
+      "description": "Shape of a modality keyed by its local name within MuData.",
+      "properties": {
+        "name": {
+          "description": "Local map key, omitted from the embedded object.",
+          "type": "string"
+        },
+        "shape": {
+          "description": "Ordered dimensions, with observations followed by variables for datasets.",
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "shape",
+        "name"
+      ],
+      "title": "Modality",
+      "type": "object"
+    },
+    "Modality__identifier_optional": {
+      "additionalProperties": false,
+      "description": "Shape of a modality keyed by its local name within MuData.",
+      "properties": {
+        "name": {
+          "description": "Local map key, omitted from the embedded object.",
+          "type": "string"
+        },
+        "shape": {
+          "description": "Ordered dimensions, with observations followed by variables for datasets.",
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "shape"
+      ],
+      "title": "Modality",
+      "type": "object"
+    },
+    "MutationResult": {
+      "additionalProperties": false,
+      "description": "Post-call state keyed by the declared argument name.",
+      "properties": {
+        "entity_id": {
+          "description": "ID of the state in this role.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Local map key, omitted from the embedded object.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "entity_id"
+      ],
+      "title": "MutationResult",
+      "type": "object"
+    },
+    "MutationResult__identifier_optional": {
+      "additionalProperties": false,
+      "description": "Post-call state keyed by the declared argument name.",
+      "properties": {
+        "entity_id": {
+          "description": "ID of the state in this role.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Local map key, omitted from the embedded object.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity_id"
+      ],
+      "title": "MutationResult",
+      "type": "object"
+    },
+    "NumpyErrorMode": {
+      "description": "",
+      "enum": [
+        "ignore",
+        "warn",
+        "raise",
+        "call",
+        "print",
+        "log"
+      ],
+      "title": "NumpyErrorMode",
+      "type": "string"
+    },
+    "Outputs": {
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "properties": {
+            "returned": {
+              "items": {},
+              "type": "array"
+            }
+          },
+          "required": [
+            "returned"
+          ]
+        },
+        {
+          "properties": {
+            "mutated": {}
+          },
+          "required": [
+            "mutated"
+          ]
+        }
+      ],
+      "description": "At least one output role is present. Both roles can refer to the same state.",
+      "properties": {
+        "mutated": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MutationResult__identifier_optional"
+              },
+              {
+                "description": "ID of the state in this role.",
+                "type": "string"
+              }
+            ]
+          },
+          "minProperties": 1,
+          "type": "object"
+        },
+        "returned": {
+          "description": "Distinct output IDs in first-encounter order.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "title": "Outputs",
+      "type": "object"
+    },
+    "PackageVersion": {
+      "additionalProperties": false,
+      "description": "Installed version of a distribution in the package inventory.",
+      "properties": {
+        "name": {
+          "description": "Local map key, omitted from the embedded object.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed distribution version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "PackageVersion",
+      "type": "object"
+    },
+    "PackageVersion__identifier_optional": {
+      "additionalProperties": false,
+      "description": "Installed version of a distribution in the package inventory.",
+      "properties": {
+        "name": {
+          "description": "Local map key, omitted from the embedded object.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed distribution version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version"
+      ],
+      "title": "PackageVersion",
+      "type": "object"
+    },
+    "Parameter": {
+      "additionalProperties": false,
+      "description": "A bound argument or a child within a collection.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ParameterKind",
+          "description": "Representation chosen for this argument."
+        },
+        "type": {
+          "description": "Fully qualified Python type of the original argument.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "type"
+      ],
+      "title": "Parameter",
+      "type": "object"
+    },
+    "ParameterAnnotation": {
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "properties": {
+            "cv": {
+              "items": {},
+              "type": "array"
+            }
+          },
+          "required": [
+            "cv"
+          ]
+        },
+        {
+          "properties": {
+            "unit_cv": {}
+          },
+          "required": [
+            "unit_cv"
+          ]
+        },
+        {
+          "properties": {
+            "values": {}
+          },
+          "required": [
+            "values"
+          ]
+        }
+      ],
+      "description": "Terms for an argument, its fixed unit or its exact string values.",
+      "properties": {
+        "cv": {
+          "description": "Sorted, distinct accessions for the annotated scope.",
+          "items": {
+            "pattern": "^[^:\\s]+:\\S+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "name": {
+          "description": "Local map key, omitted from the embedded object.",
+          "type": "string"
+        },
+        "unit_cv": {
+          "description": "One fixed unit accession for this parameter.",
+          "pattern": "^[^:\\s]+:\\S+$",
+          "type": "string"
+        },
+        "values": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ValueAnnotation__identifier_optional"
+              },
+              {
+                "description": "Sorted, distinct accessions for the annotated scope.",
+                "items": {
+                  "pattern": "^[^:\\s]+:\\S+$",
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
+            ]
+          },
+          "minProperties": 1,
+          "type": "object"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ParameterAnnotation",
+      "type": "object"
+    },
+    "ParameterAnnotation__identifier_optional": {
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "properties": {
+            "cv": {
+              "items": {},
+              "type": "array"
+            }
+          },
+          "required": [
+            "cv"
+          ]
+        },
+        {
+          "properties": {
+            "unit_cv": {}
+          },
+          "required": [
+            "unit_cv"
+          ]
+        },
+        {
+          "properties": {
+            "values": {}
+          },
+          "required": [
+            "values"
+          ]
+        }
+      ],
+      "description": "Terms for an argument, its fixed unit or its exact string values.",
+      "properties": {
+        "cv": {
+          "description": "Sorted, distinct accessions for the annotated scope.",
+          "items": {
+            "pattern": "^[^:\\s]+:\\S+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "name": {
+          "description": "Local map key, omitted from the embedded object.",
+          "type": "string"
+        },
+        "unit_cv": {
+          "description": "One fixed unit accession for this parameter.",
+          "pattern": "^[^:\\s]+:\\S+$",
+          "type": "string"
+        },
+        "values": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ValueAnnotation__identifier_optional"
+              },
+              {
+                "description": "Sorted, distinct accessions for the annotated scope.",
+                "items": {
+                  "pattern": "^[^:\\s]+:\\S+$",
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
+            ]
+          },
+          "minProperties": 1,
+          "type": "object"
+        }
+      },
+      "required": [],
+      "title": "ParameterAnnotation",
+      "type": "object"
+    },
+    "ParameterKind": {
+      "description": "",
+      "enum": [
+        "entity",
+        "literal",
+        "summary",
+        "file",
+        "unsupported",
+        "collection"
+      ],
+      "title": "ParameterKind",
+      "type": "string"
+    },
+    "ParameterMap": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityParameter"
+          },
+          {
+            "$ref": "#/$defs/LiteralParameter"
+          },
+          {
+            "$ref": "#/$defs/SummaryParameter"
+          },
+          {
+            "$ref": "#/$defs/FileParameter"
+          },
+          {
+            "$ref": "#/$defs/UnsupportedParameter"
+          },
+          {
+            "$ref": "#/$defs/CollectionParameter"
+          }
+        ]
+      },
+      "description": "Argument names or nested string keys mapped to their parameter records.",
+      "title": "ParameterMap",
+      "type": "object"
+    },
+    "ParameterReason": {
+      "description": "",
+      "enum": [
+        "type_policy",
+        "non_string_keys",
+        "non_json_serializable",
+        "size_limit_exceeded",
+        "unsupported_type",
+        "serialization_error"
+      ],
+      "title": "ParameterReason",
+      "type": "string"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "description": "The complete provenance history carried by one result.",
+      "properties": {
+        "activities": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Activity__identifier_optional"
+          },
+          "description": "Recorded calls keyed by UUID.",
+          "minProperties": 1,
+          "type": "object"
+        },
+        "entities": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Entity__identifier_optional"
+          },
+          "description": "Recorded dataset states keyed by UUID.",
+          "minProperties": 1,
+          "type": "object"
+        },
+        "environments": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Environment__identifier_optional"
+          },
+          "description": "Process inventories keyed by metadata digest.",
+          "minProperties": 1,
+          "type": "object"
+        },
+        "functions": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Function__identifier_optional"
+          },
+          "description": "Callable descriptions keyed by metadata digest.",
+          "minProperties": 1,
+          "type": "object"
+        },
+        "head": {
+          "description": "Latest recorded state of this result.",
+          "type": "string"
+        },
+        "runtimes": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Runtime__identifier_optional"
+          },
+          "description": "Numerical settings keyed by metadata digest.",
+          "minProperties": 1,
+          "type": "object"
+        },
+        "schema_version": {
+          "description": "Major and minor version of the schema used to record this history.",
+          "pattern": "^[0-9]+\\.[0-9]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "head",
+        "entities",
+        "activities",
+        "functions",
+        "environments",
+        "runtimes"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Runtime": {
+      "additionalProperties": false,
+      "description": "Numerical settings in effect immediately before a call.",
+      "properties": {
+        "id": {
+          "description": "SHA-256 of the normalized record excluding its own ID.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "numpy_errors": {
+          "$ref": "#/$defs/RuntimeNumpyErrors",
+          "description": "Floating-point error handling at call entry."
+        },
+        "thread": {
+          "$ref": "#/$defs/RuntimeThread",
+          "description": "Configured thread environment variables at call entry."
+        }
+      },
+      "required": [
+        "id",
+        "numpy_errors",
+        "thread"
+      ],
+      "title": "Runtime",
+      "type": "object"
+    },
+    "RuntimeNumpyErrors": {
+      "additionalProperties": false,
+      "description": "Floating-point error modes reported by numpy.geterr().",
+      "properties": {
+        "divide": {
+          "$ref": "#/$defs/NumpyErrorMode",
+          "description": "Division by zero."
+        },
+        "invalid": {
+          "$ref": "#/$defs/NumpyErrorMode",
+          "description": "Invalid floating-point operations."
+        },
+        "over": {
+          "$ref": "#/$defs/NumpyErrorMode",
+          "description": "Floating-point overflow."
+        },
+        "under": {
+          "$ref": "#/$defs/NumpyErrorMode",
+          "description": "Floating-point underflow."
+        }
+      },
+      "required": [
+        "divide",
+        "over",
+        "under",
+        "invalid"
+      ],
+      "title": "RuntimeNumpyErrors",
+      "type": "object"
+    },
+    "RuntimeThread": {
+      "additionalProperties": false,
+      "description": "Original strings for configured variables. An empty map means all were unset.",
+      "properties": {
+        "BLIS_NUM_THREADS": {
+          "description": "Exact string value of BLIS_NUM_THREADS when set.",
+          "type": "string"
+        },
+        "MKL_DOMAIN_NUM_THREADS": {
+          "description": "Exact string value of MKL_DOMAIN_NUM_THREADS when set.",
+          "type": "string"
+        },
+        "MKL_DYNAMIC": {
+          "description": "Exact string value of MKL_DYNAMIC when set.",
+          "type": "string"
+        },
+        "MKL_NUM_THREADS": {
+          "description": "Exact string value of MKL_NUM_THREADS when set.",
+          "type": "string"
+        },
+        "NUMBA_NUM_THREADS": {
+          "description": "Exact string value of NUMBA_NUM_THREADS when set.",
+          "type": "string"
+        },
+        "NUMEXPR_MAX_THREADS": {
+          "description": "Exact string value of NUMEXPR_MAX_THREADS when set.",
+          "type": "string"
+        },
+        "NUMEXPR_NUM_THREADS": {
+          "description": "Exact string value of NUMEXPR_NUM_THREADS when set.",
+          "type": "string"
+        },
+        "OMP_DYNAMIC": {
+          "description": "Exact string value of OMP_DYNAMIC when set.",
+          "type": "string"
+        },
+        "OMP_NUM_THREADS": {
+          "description": "Exact string value of OMP_NUM_THREADS when set.",
+          "type": "string"
+        },
+        "OMP_THREAD_LIMIT": {
+          "description": "Exact string value of OMP_THREAD_LIMIT when set.",
+          "type": "string"
+        },
+        "OPENBLAS_DEFAULT_NUM_THREADS": {
+          "description": "Exact string value of OPENBLAS_DEFAULT_NUM_THREADS when set.",
+          "type": "string"
+        },
+        "OPENBLAS_NUM_THREADS": {
+          "description": "Exact string value of OPENBLAS_NUM_THREADS when set.",
+          "type": "string"
+        },
+        "VECLIB_MAXIMUM_THREADS": {
+          "description": "Exact string value of VECLIB_MAXIMUM_THREADS when set.",
+          "type": "string"
+        }
+      },
+      "title": "RuntimeThread",
+      "type": "object"
+    },
+    "Runtime__identifier_optional": {
+      "additionalProperties": false,
+      "description": "Numerical settings in effect immediately before a call.",
+      "properties": {
+        "id": {
+          "description": "SHA-256 of the normalized record excluding its own ID.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "numpy_errors": {
+          "$ref": "#/$defs/RuntimeNumpyErrors",
+          "description": "Floating-point error handling at call entry."
+        },
+        "thread": {
+          "$ref": "#/$defs/RuntimeThread",
+          "description": "Configured thread environment variables at call entry."
+        }
+      },
+      "required": [
+        "numpy_errors",
+        "thread"
+      ],
+      "title": "Runtime",
+      "type": "object"
+    },
+    "SummaryParameter": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "dtype": {
+          "description": "Original scalar or array data type when available.",
+          "type": "string"
+        },
+        "hash": {
+          "$ref": "#/$defs/Hash",
+          "description": "Verification information for the original data."
+        },
+        "kind": {
+          "$ref": "#/$defs/ParameterKind",
+          "const": "summary",
+          "description": "Representation chosen for this argument."
+        },
+        "reason": {
+          "$ref": "#/$defs/ParameterReason",
+          "description": "Why the recorder omitted the full value.",
+          "enum": [
+            "type_policy",
+            "non_string_keys",
+            "non_json_serializable",
+            "size_limit_exceeded",
+            "serialization_error"
+          ]
+        },
+        "shape": {
+          "description": "Ordered dimensions, with observations followed by variables for datasets.",
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "type": {
+          "description": "Fully qualified Python type of the original argument.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason",
+        "hash",
+        "kind",
+        "type"
+      ],
+      "title": "SummaryParameter",
+      "type": "object"
+    },
+    "UnsupportedParameter": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ParameterKind",
+          "const": "unsupported",
+          "description": "Representation chosen for this argument."
+        },
+        "reason": {
+          "$ref": "#/$defs/ParameterReason",
+          "description": "Why the recorder omitted the full value.",
+          "enum": [
+            "unsupported_type",
+            "serialization_error"
+          ]
+        },
+        "type": {
+          "description": "Fully qualified Python type of the original argument.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason",
+        "kind",
+        "type"
+      ],
+      "title": "UnsupportedParameter",
+      "type": "object"
+    },
+    "ValueAnnotation": {
+      "additionalProperties": false,
+      "description": "Terms attached to one exact string value.",
+      "properties": {
+        "cv": {
+          "description": "Sorted, distinct accessions for the annotated scope.",
+          "items": {
+            "pattern": "^[^:\\s]+:\\S+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cv",
+        "value"
+      ],
+      "title": "ValueAnnotation",
+      "type": "object"
+    },
+    "ValueAnnotation__identifier_optional": {
+      "additionalProperties": false,
+      "description": "Terms attached to one exact string value.",
+      "properties": {
+        "cv": {
+          "description": "Sorted, distinct accessions for the annotated scope.",
+          "items": {
+            "pattern": "^[^:\\s]+:\\S+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cv"
+      ],
+      "title": "ValueAnnotation",
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/bertis-informatics/iamprov",
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "additionalProperties": false,
+  "description": "The complete provenance history carried by one result.",
+  "metamodel_version": "1.12.0",
+  "properties": {
+    "activities": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Activity__identifier_optional"
+      },
+      "description": "Recorded calls keyed by UUID.",
+      "minProperties": 1,
+      "type": "object"
+    },
+    "entities": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Entity__identifier_optional"
+      },
+      "description": "Recorded dataset states keyed by UUID.",
+      "minProperties": 1,
+      "type": "object"
+    },
+    "environments": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Environment__identifier_optional"
+      },
+      "description": "Process inventories keyed by metadata digest.",
+      "minProperties": 1,
+      "type": "object"
+    },
+    "functions": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Function__identifier_optional"
+      },
+      "description": "Callable descriptions keyed by metadata digest.",
+      "minProperties": 1,
+      "type": "object"
+    },
+    "head": {
+      "description": "Latest recorded state of this result.",
+      "type": "string"
+    },
+    "runtimes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Runtime__identifier_optional"
+      },
+      "description": "Numerical settings keyed by metadata digest.",
+      "minProperties": 1,
+      "type": "object"
+    },
+    "schema_version": {
+      "description": "Major and minor version of the schema used to record this history.",
+      "pattern": "^[0-9]+\\.[0-9]+$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "head",
+    "entities",
+    "activities",
+    "functions",
+    "environments",
+    "runtimes"
+  ],
+  "title": "iamprov",
+  "type": "object",
+  "version": "0.1"
+}

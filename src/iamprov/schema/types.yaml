@@ -1,0 +1,42 @@
+id: https://github.com/bertis-informatics/iamprov/types
+name: iamprov_types
+prefixes:
+  iamprov: https://github.com/bertis-informatics/iamprov#
+  linkml: https://w3id.org/linkml/
+default_prefix: iamprov
+default_range: string
+imports:
+  - linkml:types
+
+types:
+  SchemaVersion:
+    typeof: string
+    description: Major and minor components of the package version.
+    pattern: '^[0-9]+\.[0-9]+$'
+  UUID:
+    typeof: string
+    description: Hyphenated UUIDv4 for an individual state or call.
+    pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
+  SHA256Digest:
+    typeof: string
+    pattern: '^[0-9a-f]{64}$'
+  CURIE:
+    typeof: string
+    description: An accession with a nonempty prefix and local identifier.
+    pattern: '^[^:\s]+:\S+$'
+  DistributionName:
+    typeof: string
+    pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+  AbsolutePath:
+    typeof: string
+    description: Fully qualified POSIX or Windows path on the source system.
+  Timestamp:
+    typeof: string
+    description: UTC instant with microsecond precision.
+    pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$'
+  Seconds:
+    typeof: double
+    minimum_value: 0
+  Count:
+    typeof: integer
+    minimum_value: 0

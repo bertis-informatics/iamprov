@@ -1,0 +1,202 @@
+{
+  "schema_version": "0.1",
+  "head": "9f63de2e-3024-48c3-ac1f-0a09cdc5898a",
+  "entities": {
+    "0386c3c2-517b-4045-93b7-d1bd930967ac": {
+      "id": "0386c3c2-517b-4045-93b7-d1bd930967ac",
+      "type": "AnnData",
+      "shape": [
+        12,
+        240
+      ],
+      "hash": {
+        "status": "disabled"
+      }
+    },
+    "e607afec-f725-47ca-915f-bbe160741eef": {
+      "id": "e607afec-f725-47ca-915f-bbe160741eef",
+      "type": "AnnData",
+      "shape": [
+        12,
+        240
+      ],
+      "hash": {
+        "status": "disabled"
+      }
+    },
+    "9f63de2e-3024-48c3-ac1f-0a09cdc5898a": {
+      "id": "9f63de2e-3024-48c3-ac1f-0a09cdc5898a",
+      "type": "AnnData",
+      "shape": [
+        12,
+        240
+      ],
+      "hash": {
+        "status": "disabled"
+      }
+    }
+  },
+  "activities": {
+    "cd5d4012-a3a1-41e1-b077-d67c34b039e6": {
+      "id": "cd5d4012-a3a1-41e1-b077-d67c34b039e6",
+      "function_id": "6ef22ebc137205c25f7e5b55a7e2c450673b93ade9edc14c03ed667ee9532a5a",
+      "parameters": {
+        "path": {
+          "kind": "file",
+          "type": "builtins.str",
+          "file": {
+            "path": "/data/counts.csv",
+            "is_directory": false,
+            "size_bytes": 7200
+          },
+          "hash": {
+            "status": "disabled"
+          }
+        }
+      },
+      "outputs": {
+        "returned": [
+          "0386c3c2-517b-4045-93b7-d1bd930967ac"
+        ]
+      },
+      "environment_id": "dec54b0899a41c073c415da4e1a6551dcbbcb98a2384601db81a2aa9c95e2612",
+      "runtime_id": "f859904f65f32b8e6ebd75194781af751d9d2b3cf5a4eca2b98cae0ce8173d4d",
+      "started_at": "2026-12-16T08:00:00.000000Z",
+      "ended_at": "2026-12-16T08:00:00.125000Z",
+      "duration_seconds": 0.125,
+      "hash_duration_seconds": 0.0
+    },
+    "5007453e-b989-42a4-b0e8-31ad38702430": {
+      "id": "5007453e-b989-42a4-b0e8-31ad38702430",
+      "function_id": "1fa2307cf7a5d1414e7c962e5ee9ac10b4a9f3081a9a6509911150d5d8021522",
+      "parameters": {
+        "adata": {
+          "kind": "entity",
+          "type": "anndata.AnnData",
+          "entity_id": "0386c3c2-517b-4045-93b7-d1bd930967ac",
+          "continuity": "unverified"
+        },
+        "method": {
+          "kind": "literal",
+          "type": "builtins.str",
+          "value": "quantile"
+        }
+      },
+      "outputs": {
+        "mutated": {
+          "adata": {
+            "entity_id": "e607afec-f725-47ca-915f-bbe160741eef"
+          }
+        }
+      },
+      "environment_id": "dec54b0899a41c073c415da4e1a6551dcbbcb98a2384601db81a2aa9c95e2612",
+      "runtime_id": "f859904f65f32b8e6ebd75194781af751d9d2b3cf5a4eca2b98cae0ce8173d4d",
+      "started_at": "2026-12-16T08:00:01.000000Z",
+      "ended_at": "2026-12-16T08:00:01.125000Z",
+      "duration_seconds": 0.125,
+      "hash_duration_seconds": 0.0
+    },
+    "1aacc0c1-c9ca-41a3-be9e-69e345e51694": {
+      "id": "1aacc0c1-c9ca-41a3-be9e-69e345e51694",
+      "function_id": "1fa2307cf7a5d1414e7c962e5ee9ac10b4a9f3081a9a6509911150d5d8021522",
+      "parameters": {
+        "adata": {
+          "kind": "entity",
+          "type": "anndata.AnnData",
+          "entity_id": "e607afec-f725-47ca-915f-bbe160741eef",
+          "continuity": "unverified"
+        },
+        "method": {
+          "kind": "literal",
+          "type": "builtins.str",
+          "value": "vsn"
+        }
+      },
+      "outputs": {
+        "mutated": {
+          "adata": {
+            "entity_id": "9f63de2e-3024-48c3-ac1f-0a09cdc5898a"
+          }
+        }
+      },
+      "environment_id": "dec54b0899a41c073c415da4e1a6551dcbbcb98a2384601db81a2aa9c95e2612",
+      "runtime_id": "f859904f65f32b8e6ebd75194781af751d9d2b3cf5a4eca2b98cae0ce8173d4d",
+      "started_at": "2026-12-16T08:00:02.000000Z",
+      "ended_at": "2026-12-16T08:00:02.125000Z",
+      "duration_seconds": 0.125,
+      "hash_duration_seconds": 0.0
+    }
+  },
+  "functions": {
+    "6ef22ebc137205c25f7e5b55a7e2c450673b93ade9edc14c03ed667ee9532a5a": {
+      "id": "6ef22ebc137205c25f7e5b55a7e2c450673b93ade9edc14c03ed667ee9532a5a",
+      "origin": "package",
+      "module": "example_io.readers",
+      "qualname": "read_counts",
+      "package": "example-io",
+      "version": "1.0.0"
+    },
+    "1fa2307cf7a5d1414e7c962e5ee9ac10b4a9f3081a9a6509911150d5d8021522": {
+      "id": "1fa2307cf7a5d1414e7c962e5ee9ac10b4a9f3081a9a6509911150d5d8021522",
+      "origin": "custom",
+      "module": "__main__",
+      "qualname": "normalize",
+      "source_digest": "5d77e1e352b173e1de5ec0156af62929ec6381bfcd8a029bd85bef7991805f97",
+      "cv": [
+        "MS:1001484"
+      ],
+      "parameter_annotations": {
+        "method": {
+          "values": {
+            "quantile": {
+              "cv": [
+                "MS:1001863"
+              ]
+            },
+            "vsn": {
+              "cv": [
+                "MS:1002211"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "environments": {
+    "dec54b0899a41c073c415da4e1a6551dcbbcb98a2384601db81a2aa9c95e2612": {
+      "id": "dec54b0899a41c073c415da4e1a6551dcbbcb98a2384601db81a2aa9c95e2612",
+      "python_version": "3.12.12",
+      "python_implementation": "CPython",
+      "os_system": "Linux",
+      "os_release": "6.8.0",
+      "cpu_architecture": "x86_64",
+      "packages": {
+        "anndata": {
+          "version": "0.13.5"
+        },
+        "example-io": {
+          "version": "1.0.0"
+        },
+        "numpy": {
+          "version": "2.5.5"
+        }
+      },
+      "gpus": []
+    }
+  },
+  "runtimes": {
+    "f859904f65f32b8e6ebd75194781af751d9d2b3cf5a4eca2b98cae0ce8173d4d": {
+      "id": "f859904f65f32b8e6ebd75194781af751d9d2b3cf5a4eca2b98cae0ce8173d4d",
+      "numpy_errors": {
+        "divide": "warn",
+        "over": "warn",
+        "under": "ignore",
+        "invalid": "warn"
+      },
+      "thread": {
+        "OMP_NUM_THREADS": "4"
+      }
+    }
+  }
+}
