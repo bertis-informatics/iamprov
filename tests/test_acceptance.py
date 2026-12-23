@@ -57,7 +57,7 @@ def test_linkml_metamodel_validation() -> None:
     subprocess.run([sys.executable, "-m", "linkml.validator.cli", *modules], check=True)
 
 
-def test_complete_provenance_example(history: Record) -> None:
+def test_provenance_example(history: Record) -> None:
     """A complete provenance example is provided."""
     iamprov.validate_structure(history)
     assert history["schema_version"] == ".".join(iamprov.__version__.split(".")[:2])
