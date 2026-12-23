@@ -14,6 +14,7 @@ issue-link requirements. All other global Git conventions still apply.
 ## Tests
 
 - Focus tests on the behaviors described in the GitHub issue's acceptance criteria.
+- Group tests by topic in files named `test_<topic>.py`, such as `test_schema.py`.
 
 ## Pull requests
 
