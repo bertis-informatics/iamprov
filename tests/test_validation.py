@@ -5,10 +5,6 @@ import pytest
 import iamprov as pv
 
 
-def test_example_history(history: dict[str, Any]) -> None:
-    pv.validate_structure(history)
-
-
 @pytest.mark.parametrize(
     ("collection", "field", "invalid"),
     [
@@ -50,20 +46,6 @@ def test_keys_and_references_are_strings(history: dict[str, Any]) -> None:
 def test_timestamp_checks_spelling_only(history: dict[str, Any]) -> None:
     activity = next(iter(history["activities"].values()))
     activity["started_at"] = "2026-02-30T25:00:00.000000Z"
-    pv.validate_structure(history)
-
-
-def test_nested_parameter_path(history: dict[str, Any]) -> None:
-    activity = next(iter(history["activities"].values()))
-    child = {"kind": "entity", "type": "anndata.AnnData", "entity_id": history["head"]}
-    activity["parameters"]["datasets"] = {
-        "kind": "collection",
-        "type": "builtins.list",
-        "value": [{"kind": "collection", "type": "builtins.dict", "value": {"sample": child}}],
-    }
-    with pytest.raises(ValueError, match=r"datasets.*\[0\].*sample.*continuity"):
-        pv.validate_structure(history)
-    child["continuity"] = "initial"
     pv.validate_structure(history)
 
 

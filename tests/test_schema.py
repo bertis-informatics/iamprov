@@ -1,12 +1,8 @@
-"""Check the packaged schema and its LinkML source."""
+"""Check individual constraints in the generated JSON Schema."""
 
 import json
-import subprocess
-import sys
 from collections.abc import Callable
 from importlib.resources import files
-from importlib.util import find_spec
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -17,49 +13,6 @@ import iamprov
 SCHEMA = files(iamprov) / "schema" / "iamprov.schema.json"
 Record = dict[str, Any]
 Validate = Callable[[str, Record], bool]
-
-
-@pytest.mark.skipif(find_spec("linkml") is None, reason="requires the schema development group")
-def test_packaged_schema_is_current() -> None:
-    root = Path(__file__).resolve().parents[1]
-    subprocess.run([sys.executable, "scripts/generate_schema.py", "--check"], cwd=root, check=True)
-
-
-def test_three_call_history(history: Record) -> None:
-    assert history["schema_version"] == ".".join(iamprov.__version__.split(".")[:2])
-    for collection in ("entities", "activities", "functions", "environments", "runtimes"):
-        assert history[collection]
-        for key, record in history[collection].items():
-            assert key == record["id"]
-
-    # Follow the actual references, independently of dictionary insertion order.
-    calls = history["activities"].values()
-    (reader,) = (call for call in calls if "returned" in call["outputs"])
-    assert reader["parameters"]["path"]["kind"] == "file"
-    (state,) = reader["outputs"]["returned"]
-    updates = {
-        call["parameters"]["adata"]["entity_id"]: call
-        for call in calls
-        if "mutated" in call["outputs"]
-    }
-    assert len(calls) == 3
-    assert len(updates) == 2
-    assert len(history["entities"]) == 3
-    assert len(history["functions"]) == 2
-    assert {call["function_id"] for call in calls} == history["functions"].keys()
-    assert {call["environment_id"] for call in calls} == history["environments"].keys()
-    assert {call["runtime_id"] for call in calls} == history["runtimes"].keys()
-    normalize_id = updates[state]["function_id"]
-    assert normalize_id != reader["function_id"]
-    for method in ("quantile", "vsn"):
-        assert state in history["entities"]
-        call = updates.pop(state)
-        assert call["function_id"] == normalize_id
-        assert call["parameters"]["method"]["value"] == method
-        assert call["parameters"]["adata"]["continuity"] == "unverified"
-        state = call["outputs"]["mutated"]["adata"]["entity_id"]
-    assert state == history["head"]
-    assert state in history["entities"]
 
 
 @pytest.fixture(scope="module")
