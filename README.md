@@ -3,6 +3,22 @@
 iamprov validates provenance histories for AnnData and MuData workflows.
 Automatic recording and dataset storage are still under development.
 
+## Decorate a function
+
+`@pv.activity()` tracks the outermost decorated call while a synchronous function
+runs. It binds arguments, including defaults, and preserves the function's
+return value and exceptions. Nested helpers run normally. Call state is cleared
+on return or failure. No records are written to `.uns` yet.
+
+```python
+import iamprov as pv
+
+
+@pv.activity()
+def select_rows(adata, count=10):
+    return adata[:count].copy()
+```
+
 ## Validate a history
 
 Run this example from the repository root after installation. The input is a Python
