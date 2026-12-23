@@ -11,6 +11,10 @@ issue-link requirements. All other global Git conventions still apply.
   without a leading `#`. For example, use `16/initialize-iamprov-package`.
 - Fetch again and rebase onto the latest `origin/dev` before opening a pull request.
 
+## Tests
+
+- Focus tests on the behaviors described in the GitHub issue's acceptance criteria.
+
 ## Pull requests
 
 - Target `dev` for implementation work.

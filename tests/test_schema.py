@@ -1,4 +1,4 @@
-"""One test per acceptance criterion in iamprov issue #17, in issue order."""
+"""Test the provenance schema, JSON Schema generation and structural validation."""
 
 import subprocess
 import sys
