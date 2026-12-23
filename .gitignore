@@ -1,0 +1,47 @@
+# Python and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.tox/
+.nox/
+
+# Packaging
+/build/
+/dist/
+*.egg-info/
+*.egg
+
+# Tests, coverage and static analysis
+.pytest_cache/
+.hypothesis/
+.benchmarks/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Documentation and notebooks
+/site/
+.ipynb_checkpoints/
+
+# Local datasets and scratch work
+/data/
+/scratch/
+*.h5ad
+*.h5mu
+*.zarr/
+!tests/fixtures/**/*.h5ad
+!tests/fixtures/**/*.h5mu
+!tests/fixtures/**/*.zarr/
+
+# Local configuration and editor files
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
