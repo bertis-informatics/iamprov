@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Test
+            command: uv run --locked --extra mudata --group schema pytest
+          - name: Lint
+            command: uv run --locked --only-group dev ruff check .
+          - name: Format
+            command: uv run --locked --only-group dev ruff format --check .
+          - name: Type check
+            command: uv run --locked --extra mudata mypy
+          - name: Build
+            command: uv build
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Include the PR merge commit's parents for the whitespace check.
+          fetch-depth: 2
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: latest-known
+          require-checksums: true
+          cache-dependency-glob: uv.lock
+          # All jobs can restore the cache. Only the full test environment saves it.
+          save-cache: ${{ matrix.name == 'Test' }}
+
+      - name: Install Python from .python-version
+        run: uv python install
+
+      - name: Check whitespace against the PR base
+        if: matrix.name == 'Lint'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git diff --check "$BASE_SHA" HEAD
+
+      - name: ${{ matrix.name }}
+        run: ${{ matrix.command }}

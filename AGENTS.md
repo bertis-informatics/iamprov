@@ -1,7 +1,7 @@
 # iamprov
 
-Use the GitHub issue number from `bertis-informatics/iamprov` for branches and
-pull requests. These repository rules override the global Jira-based naming and
+Use the GitHub issue number from `bertis-informatics/iamprov` in branch names and
+pull request bodies. These repository rules override the global Jira-based naming and
 issue-link requirements. All other global Git conventions still apply.
 
 ## Branches
@@ -19,8 +19,9 @@ issue-link requirements. All other global Git conventions still apply.
 ## Pull requests
 
 - Target `dev` for implementation work.
-- Use `#<issue-number> <English summary>` as the title.
-  For example, use `#16 Initialize Python package and development tooling`.
-- Describe the changes and verification results in the body. Include
-  `Closes #<issue-number>` for the GitHub issue the pull request completes,
-  such as `Closes #16`.
+- Write a short English title without the issue number.
+  For example, use `Initialize Python package and development tooling`.
+- Summarize the changes in the body. GitHub Actions reports routine verification
+  results in Checks, so omit the `Verification` section.
+- Put `Closes #<issue-number>` on its own line for each issue the PR completes.
+  Merging into `dev` closes those issues automatically.
