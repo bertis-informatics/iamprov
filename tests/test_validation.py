@@ -5,23 +5,24 @@ import pytest
 import iamprov as pv
 
 
+def test_example_history(history: dict[str, Any]) -> None:
+    pv.validate_structure(history)
+
+
 @pytest.mark.parametrize(
     ("collection", "field", "invalid"),
     [
         ("entities", "id", "not-a-uuid"),
         ("entities", "hash", {"status": "completed"}),
-        ("activities", "function_id", "f" * 63),
-        ("activities", "runtime_id", "G" * 64),
-        ("activities", "started_at", "2026-02-30T00:00:00.000000Z"),
-        ("activities", "ended_at", "2026-02-28T25:00:00.000000Z"),
+        ("functions", "id", "f" * 63),
+        ("activities", "function_id", 42),
+        ("activities", "started_at", "2026-02-28T00:00:00Z"),
+        ("activities", "ended_at", "2026-02-28T25:00:00.000000"),
         ("activities", "duration_seconds", float("inf")),
-        ("activities", "outputs", {"returned": ["malformed"]}),
+        ("activities", "outputs", {"returned": [123]}),
         ("activities", "outputs", {"mutated": {"adata": None}}),
-        ("environments", "packages", {"My_Package": {"version": "1.0"}}),
-        ("environments", "packages", {"numpy": "1.0"}),
-        ("environments", "packages", {"numpy": {"name": "numpy", "version": "1.0"}}),
-        ("functions", "parameter_annotations", {"method": None}),
-        ("functions", "parameter_annotations", {"method": {"values": {"x": ["EX:1"]}}}),
+        ("environments", "packages", {"numpy": 123}),
+        ("functions", "parameter_annotations", {"method": {"values": {"x": ["bad"]}}}),
         ("runtimes", "thread", {"OMP_NUM_THREADS": 4}),
     ],
 )
@@ -34,25 +35,22 @@ def test_error_identifies_record(
         pv.validate_structure(history)
 
 
-def test_record_ids_and_keys(history: dict[str, Any]) -> None:
-    entities = history["entities"]
-    head = history["head"]
-    record = entities.pop(head)
-    entities["bad-key"] = record
-    with pytest.raises(ValueError, match="entities.*bad-key"):
-        pv.validate_structure(history)
-    entities[head] = entities.pop("bad-key")
-    del record["id"]
-    with pytest.raises(ValueError, match=f"entities.*{head}.*id"):
-        pv.validate_structure(history)
-
-
-def test_unresolved_references_are_separate(history: dict[str, Any]) -> None:
-    history["head"] = "0bc4a012-a56b-4490-a3eb-25f8c8a1d23c"
+def test_keys_and_references_are_strings(history: dict[str, Any]) -> None:
+    history["entities"]["E1"] = history["entities"].pop(history["head"])
+    history["head"] = "E1"
+    activity = next(iter(history["activities"].values()))
+    activity["function_id"] = "F1"
+    activity["outputs"]["returned"] = ["E1"]
     pv.validate_structure(history)
-    history["head"] = "malformed"
+    history["head"] = 1
     with pytest.raises(ValueError, match="head"):
         pv.validate_structure(history)
+
+
+def test_timestamp_checks_spelling_only(history: dict[str, Any]) -> None:
+    activity = next(iter(history["activities"].values()))
+    activity["started_at"] = "2026-02-30T25:00:00.000000Z"
+    pv.validate_structure(history)
 
 
 def test_nested_parameter_path(history: dict[str, Any]) -> None:
@@ -69,11 +67,39 @@ def test_nested_parameter_path(history: dict[str, Any]) -> None:
     pv.validate_structure(history)
 
 
-def test_absolute_source_paths(history: dict[str, Any]) -> None:
+def test_file_path_is_a_string(history: dict[str, Any]) -> None:
     activity = next(iter(history["activities"].values()))
     source = activity["parameters"]["path"]["file"]
-    source["path"] = r"C:\data\counts.csv"
-    pv.validate_structure(history)
     source["path"] = "data/counts.csv"
+    pv.validate_structure(history)
+    source["path"] = 123
     with pytest.raises(ValueError, match="parameters.*file.*path"):
+        pv.validate_structure(history)
+
+
+def test_linkml_compact_forms(history: dict[str, Any]) -> None:
+    for collection in ("entities", "activities", "functions", "environments", "runtimes"):
+        for record in history[collection].values():
+            del record["id"]
+
+    entity = history["entities"][history["head"]]
+    entity.update(type="MuData", modalities={"peptide": [12, 240]})
+    for activity in history["activities"].values():
+        if "mutated" in activity["outputs"]:
+            mutated = activity["outputs"]["mutated"]
+            mutated["adata"] = mutated["adata"]["entity_id"]
+    environment = next(iter(history["environments"].values()))
+    environment["packages"] = {"numpy": "2.5.5"}
+    for function in history["functions"].values():
+        if "parameter_annotations" in function:
+            function["parameter_annotations"]["method"]["values"]["vsn"] = ["MS:1002211"]
+
+    pv.validate_structure(history)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), {1: "x"}, ("x",)])
+def test_non_json_literals(history: dict[str, Any], bad: object) -> None:
+    activity = next(iter(history["activities"].values()))
+    activity["parameters"]["arg"] = {"kind": "literal", "type": "example.Type", "value": bad}
+    with pytest.raises(ValueError, match="arg.*value"):
         pv.validate_structure(history)

@@ -13,7 +13,7 @@ imports:
 classes:
   Provenance:
     tree_root: true
-    description: The complete decoded history carried by one result.
+    description: The complete provenance history carried by one result.
     attributes:
       schema_version:
         description: Major and minor version of the schema used to record this history.

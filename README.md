@@ -1,12 +1,12 @@
 # iamprov
 
-iamprov validates and serializes provenance histories for AnnData and MuData workflows.
+iamprov validates provenance histories for AnnData and MuData workflows.
 Automatic recording and dataset storage are still under development.
 
-## Work with an existing history
+## Validate a history
 
-Run this example from the repository root after installation. The input is a decoded
-history with supplied IDs and metadata.
+Run this example from the repository root after installation. The input is a Python
+dictionary with supplied IDs and metadata.
 
 ```python
 import json
@@ -16,17 +16,10 @@ import iamprov as pv
 
 history = json.loads(Path("tests/fixtures/provenance.json").read_text(encoding="utf-8"))
 pv.validate_structure(history)
-stored = pv.encode_history(history)
-latest = pv.decode_record(stored, "entities", stored["head"])
-assert latest == history["entities"][history["head"]]
-
-decoded = pv.decode_history(stored)
-pv.validate_structure(decoded)
-assert decoded == history
 ```
 
-Each record is stored as a separate JSON string. Decoding a record reads only that
-entry. Call `validate_structure` explicitly on a decoded history to check its fields.
+`validate_structure` returns `None` on success and raises `ValueError` with a
+record or field path on failure.
 See the [schema notes](docs/schema.md) for the limits of structural validation.
 
 ## Development
@@ -53,7 +46,7 @@ The `docs` and `benchmark` groups are also optional.
 ## Provenance schema
 
 [iamprov.yaml](src/iamprov/schema/iamprov.yaml) is the LinkML entry point for a
-decoded history. Its version follows the package's major and minor components.
+provenance history. Its version follows the package's major and minor components.
 The [example](tests/fixtures/provenance.json) shows a file reader returning an
 AnnData object followed by two in-place calls to the same normalization function.
 Data hashing is disabled, so both updates reuse the previous state with
@@ -62,6 +55,9 @@ Data hashing is disabled, so both updates reuse the previous state with
 After editing the LinkML modules, regenerate and commit
 [`iamprov.schema.json`](src/iamprov/schema/iamprov.schema.json) with the source changes.
 The generator and the freshness check use the optional `schema` group.
+The script writes LinkML's output directly. It enables parameter subclasses
+(`--include-range-class-descendants`) and disables implicit nulls
+(`--no-include-null`), with two-space indentation.
 
 ```sh
 uv run --locked --group schema linkml validate src/iamprov/schema/*.yaml
