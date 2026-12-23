@@ -41,22 +41,20 @@ See the [schema notes](docs/schema.md) for the limits of structural validation.
 ## Development
 
 Use Python 3.12 and [uv](https://docs.astral.sh/uv/). Run the following commands from
-the repository root. The default environment includes an editable installation of
-iamprov, AnnData and the development tools.
+the repository root. The default development environment includes an editable
+installation of iamprov, AnnData, MuData and the development tools.
 
 ```sh
 uv sync --locked
 uv run --locked python -c "import iamprov; print(iamprov.__version__)"
 ```
 
-For work on both dataset adapters and the LinkML schema, install the `mudata` extra
-and the `schema` development group together.
+For LinkML tooling, add the `schema` dependency group.
 
 ```sh
-uv sync --locked --extra mudata --group schema
+uv sync --locked --group schema
 ```
 
-Use just `--extra mudata` for MuData support or `--group schema` for LinkML tooling.
 The `docs` and `benchmark` groups are also optional.
 
 ## Provenance schema

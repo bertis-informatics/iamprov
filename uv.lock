@@ -827,6 +827,7 @@ benchmark = [
 ]
 dev = [
     { name = "hypothesis" },
+    { name = "mudata" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -861,6 +862,7 @@ provides-extras = ["mudata"]
 benchmark = [{ name = "pytest-benchmark" }]
 dev = [
     { name = "hypothesis" },
+    { name = "mudata" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-cov" },

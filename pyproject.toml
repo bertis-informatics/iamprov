@@ -22,6 +22,7 @@ mudata = ["mudata"]
 [dependency-groups]
 dev = [
     { include-group = "test" },
+    "mudata",
     "mypy",
     "ruff",
     "types-jsonschema",
