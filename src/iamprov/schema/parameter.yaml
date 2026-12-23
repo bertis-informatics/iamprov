@@ -133,7 +133,7 @@ classes:
     attributes:
       path:
         description: Absolute path on the source system.
-        range: string
+        range: AbsolutePath
         required: true
       is_directory:
         description: True for a directory and false for a single file.

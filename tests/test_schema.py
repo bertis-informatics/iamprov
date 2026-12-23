@@ -1,26 +1,28 @@
-"""Check the LinkML model and the decoded example without a runtime schema dependency."""
+"""Check the packaged schema and its LinkML source."""
 
 import json
+import subprocess
+import sys
 from collections.abc import Callable
 from importlib.resources import files
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
 import pytest
+from jsonschema import Draft201909Validator
 
 import iamprov
 
-SCHEMA = files(iamprov) / "schema" / "iamprov.yaml"
-EXAMPLE = Path(__file__).parent / "fixtures" / "provenance.json"
+SCHEMA = files(iamprov) / "schema" / "iamprov.schema.json"
 Record = dict[str, Any]
 Validate = Callable[[str, Record], bool]
 
 
-@pytest.fixture
-def history() -> Record:
-    data = json.loads(EXAMPLE.read_text(encoding="utf-8"))
-    assert isinstance(data, dict)
-    return data
+@pytest.mark.skipif(find_spec("linkml") is None, reason="requires the schema development group")
+def test_packaged_schema_is_current() -> None:
+    root = Path(__file__).resolve().parents[1]
+    subprocess.run([sys.executable, "scripts/generate_schema.py", "--check"], cwd=root, check=True)
 
 
 def test_three_call_history(history: Record) -> None:
@@ -62,20 +64,13 @@ def test_three_call_history(history: Record) -> None:
 
 @pytest.fixture(scope="module")
 def validates() -> Validate:
-    # Preserve nulls and empty containers that the LinkML CLI's data loader drops.
-    generator = pytest.importorskip("linkml.generators.jsonschemagen")
-    jsonschema = pytest.importorskip("jsonschema")
-    model = generator.JsonSchemaGenerator(
-        str(SCHEMA), include_range_class_descendants=True, include_null=False
-    )
-    schema = json.loads(model.serialize())
+    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     assert schema["version"] == ".".join(iamprov.__version__.split(".")[:2])
-    validator = jsonschema.validators.validator_for(schema)
-    validator.check_schema(schema)
+    Draft201909Validator.check_schema(schema)
 
     def accepts(name: str, record: Record) -> bool:
         fragment = {"$defs": schema["$defs"], "$ref": f"#/$defs/{name}"}
-        return bool(validator(fragment).is_valid(record))
+        return Draft201909Validator(fragment).is_valid(record)
 
     return accepts
 

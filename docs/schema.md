@@ -33,19 +33,39 @@ Omit unavailable optional fields. A literal parameter always has a `value`,
 which may be JSON null. Treat all nested data inside a literal as opaque.
 Only descend into parameters with `kind: collection` when looking for input states.
 
+## Serialization
+
+`encode_history` returns a new dictionary with the original `head` and
+`schema_version` strings. Each collection maps IDs to JSON strings.
+`decode_history` returns decoded dictionaries. `decode_record(stored, collection, record_id)`
+looks up a single record and leaves all other entries unread. Missing collections
+and IDs raise `KeyError`. Invalid JSON or a non-object record raises `ValueError`
+with the collection and ID.
+
+The codec accepts already represented JSON data. It rejects non-string dictionary
+keys, tuples and non-finite numbers to avoid losing information. Neither encoding
+nor decoding generates IDs, computes digests or validates the full structure.
+
 ## Validation boundaries
 
 The LinkML model defines fields, types, cardinalities and conditional presence.
-The tests exercise the model using LinkML's JSON Schema generator. In LinkML
+The [generator](../scripts/generate_schema.py) converts the model to JSON Schema
+Draft 2019-09 for use by the installed package. In LinkML
 1.12.1, declaring map cardinalities in `slot_usage` keeps presence checks on
 `modalities`, `mutated` and `values` from imposing an array type on these maps.
 
-The generated schema alone does not enforce all requirements.
+The generator requires internal record IDs, restricts the syntax of references
+and map keys, and excludes compact forms or repeated keys in embedded objects.
+It selects the parameter subclass by `kind`, including inside collections.
 
-- **Decoded structure (#18).** Require internal record IDs even when LinkML
-  accepts a key alone. Reject alternate compact forms, null map entries and
-  repeated local keys inside embedded objects. Check reference syntax, normalized
-  distribution keys, absolute source paths, valid timestamps and finite durations.
+`validate_structure` checks a decoded history against the packaged schema.
+It also checks JSON compatibility, finite numbers, calendar timestamps and
+absolute POSIX or Windows paths without opening any source files. It returns
+`None` on success and raises `ValueError` with a path on failure. The tests read
+JSON directly to preserve empty maps and explicit nulls that the LinkML CLI
+may drop.
+
+Two checks remain outside structural validation.
 - **References and lineage.** Match collection keys to internal IDs and resolve
   each reference in the correct collection, including nested entity parameters.
   Check output uniqueness, producing calls, the head and cycles separately.

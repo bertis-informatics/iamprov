@@ -27,6 +27,9 @@ types:
   DistributionName:
     typeof: string
     pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+  AbsolutePath:
+    typeof: string
+    description: Fully qualified POSIX or Windows path on the source system.
   Timestamp:
     typeof: string
     description: UTC instant with microsecond precision.
