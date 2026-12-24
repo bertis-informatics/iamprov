@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TypeGuard
+from typing import Literal, NotRequired, TypedDict, TypeGuard
 
 from anndata import AnnData
 
@@ -17,12 +17,18 @@ else:
     _DATASET_TYPES += (MuData,)
 
 
+class DatasetMetadata(TypedDict):
+    type: Literal["AnnData", "MuData"]
+    shape: list[int]
+    modalities: NotRequired[dict[str, dict[str, list[int]]]]
+
+
 def is_dataset(value: object) -> TypeGuard[AnnData | MuData]:
     """Return whether the value is a supported dataset."""
     return isinstance(value, _DATASET_TYPES)
 
 
-def get_dataset_metadata(dataset: object) -> dict[str, object]:
+def get_dataset_metadata(dataset: object) -> DatasetMetadata:
     """Read dimensions in [n_obs, n_vars] order without synchronizing modalities."""
     if not is_dataset(dataset):
         raise TypeError(f"Expected AnnData or MuData, got {type(dataset).__name__}")
