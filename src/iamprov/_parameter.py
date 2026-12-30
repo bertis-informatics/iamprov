@@ -16,6 +16,7 @@ from ._lineage import EntityReference
 _INLINE_LIMIT = 10 * 1024
 
 type Parameter = dict[str, object]
+type ParameterMap = dict[str, Parameter]
 type ArgumentPath = tuple[str | int, ...]
 
 
@@ -206,7 +207,7 @@ def serialize_parameters(
     entities: Mapping[int, EntityReference] | None = None,
     files: Mapping[str, FileMetadata] | None = None,
     hashes: Mapping[ArgumentPath, Mapping[str, object]] | None = None,
-) -> dict[str, Parameter]:
+) -> ParameterMap:
     """Convert the result of _bind_arguments() without inspecting files or hashing inputs.
 
     Key entities by id(dataset), files by declared argument name and hash results by

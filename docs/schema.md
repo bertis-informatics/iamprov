@@ -90,6 +90,17 @@ For example, in `[np.zeros(5120), np.inf]` the array alone exceeds the limit.
 Reversing the order gives `non_json_serializable` because conversion reaches
 the infinity first.
 
+## Creating an Activity
+
+After a successful outermost call, the internal `create_activity()` helper
+combines the parameter map from `serialize_parameters()` with the roles from
+`resolve_output_entities()`. Supply the Function, Environment and Runtime IDs,
+UTC timestamps and independently measured execution duration. Each call with
+outputs gets a fresh UUIDv4. With data hashing disabled, `hash_duration_seconds`
+is `0.0`. The helper returns `None` when there are no output roles.
+
+The decorator does not yet collect these metadata IDs or store Activity records.
+
 ## Validation and limitations
 
 The LinkML model defines fields, types, cardinalities and conditional presence.
