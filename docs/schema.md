@@ -33,6 +33,15 @@ Omit unavailable optional fields. A literal parameter always has a `value`,
 which may be JSON null. Treat all nested data inside a literal as opaque.
 Only descend into parameters with `kind: collection` when looking for input states.
 
+## Metadata IDs
+
+Function, Environment and Runtime records use the same [metadata digest rules](https://github.com/bertis-informatics/iamprov/issues/11#user-content-iamprov-metadata)
+even when data hashing is disabled. Pass a normalized record to
+`iamprov._digest.metadata_digest()` to compute its ID. The helper excludes only
+the top-level `id`, sorts object keys recursively and hashes compact UTF-8 JSON
+with SHA-256. Each record builder determines which fields to include and how
+to order lists before calling the helper.
+
 ## Converting bound arguments
 
 The decorator binds the arguments of the outermost call, resolves each input
