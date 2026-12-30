@@ -52,6 +52,12 @@ class _Mode(str, Enum):  # noqa: UP042 - StrEnum would not exercise Enum.__str__
         pytest.param([1, (2, 3)], [1, [2, 3]], {"shape": [2]}, id="list"),
         pytest.param((1, 2), [1, 2], {"shape": [2]}, id="tuple"),
         pytest.param({"x": None}, {"x": None}, {"shape": [1]}, id="dict"),
+        pytest.param(
+            {1: [{-2: "mean"}], "01": "median"},
+            {"1": [{"-2": "mean"}], "01": "median"},
+            {"shape": [2]},
+            id="integer-keys",
+        ),
         pytest.param(1 + 2j, "(1+2j)", {}, id="complex"),
         pytest.param(float("nan"), "NaN", {}, id="nan"),
         pytest.param(float("inf"), "Infinity", {}, id="positive-infinity"),
@@ -259,12 +265,12 @@ _ROW_DTYPE = np.dtype([("x", "i4")])
             id="structured-array",
         ),
         pytest.param(
-            {1: float("nan"), "1": "one"},
+            {True: float("nan"), "1": "one"},
             "builtins.dict",
             "non_string_keys",
             {"shape": [2]},
             _FAILURE,
-            id="non-string-keys",
+            id="unsupported-keys",
         ),
         pytest.param(
             [float("nan"), "NaN"],
@@ -368,6 +374,51 @@ def test_nested_collections(container: str) -> None:
     )
     assert inputs["notes"]["kind"] == "summary"
     assert inputs["notes"]["reason"] == "size_limit_exceeded"
+
+
+def test_integer_collection_keys() -> None:
+    data = AnnData(shape=(3, 4))
+    samples = {1: data, 2: "x" * 10240}
+    reference: EntityReference = {"entity_id": "E1", "continuity": "initial"}
+
+    @pv.activity()
+    def run(inputs: dict[int, object]) -> dict[int, object]:
+        return inputs
+
+    assert run(samples) is samples
+    parameters: dict[str, Any] = serialize_parameters(
+        {"inputs": samples}, entities={id(data): reference}, hashes={("inputs", 2): _DIGEST}
+    )
+
+    assert samples.keys() == {1, 2}
+    assert parameters["inputs"]["kind"] == "collection"
+    children = parameters["inputs"]["value"]
+    assert children["1"] == {"kind": "entity", "type": "anndata.AnnData", **reference}
+    assert children["2"]["hash"] == _DIGEST
+
+
+@pytest.mark.parametrize(
+    "inputs",
+    [
+        pytest.param({1: "first", "1": "second"}, id="literal-key-collision"),
+        pytest.param([{"1": "first", 1: "second"}], id="nested-key-collision"),
+        pytest.param({"1": AnnData(shape=(3, 4)), 1: "second"}, id="collection-key-collision"),
+    ],
+)
+def test_dictionary_key_collisions(inputs: object) -> None:
+    @pv.activity()
+    def run(samples: object) -> None:
+        pytest.fail("The wrapped function must not run after a key collision")
+
+    with pytest.raises(ValueError, match="both map to '1'"):
+        run(inputs)
+
+
+def test_unsupported_collection_key() -> None:
+    data = AnnData(shape=(3, 4))
+    reference: EntityReference = {"entity_id": "E1", "continuity": "initial"}
+    with pytest.raises(ValueError, match="Expected str or int keys"):
+        serialize_parameters({"samples": {(1, 2): data}}, entities={id(data): reference})
 
 
 @pytest.mark.parametrize(

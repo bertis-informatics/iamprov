@@ -68,8 +68,16 @@ lookup keys for this call only. Repeated roles share the same entity ID and
 continuity, including inside collections. A missing reference in
 `serialize_parameters()` raises `ValueError` with the argument path.
 
+In literals and collections, string keys keep their text and integer keys
+become decimal strings. For example, `{1: adata}` records the entity under
+`"1"`. If two keys such as `1` and `"1"` map to the same name, the decorator
+raises `ValueError` before calling the function. Other key types, including
+`bool`, produce a `non_string_keys` summary for ordinary dictionaries. A
+collection with unsupported keys raises `ValueError` to preserve input lineage.
+
 Pass `files` to `serialize_parameters()` by argument name and `hashes` by path.
-Use `("path",)` for a file or `("inputs", 0, "matrix")` for a nested summary.
+The wrapped function and hash paths use the original keys. For example, use
+`("inputs", 2)` for a summary under the integer key `2`.
 A path string stays a literal unless declared in `files`. Omitted hash results
 default to `{"status": "disabled"}`.
 

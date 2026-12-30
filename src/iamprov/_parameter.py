@@ -56,6 +56,28 @@ class _Summarize(Exception):
     """A value cannot be represented inline for the given ParameterReason."""
 
 
+class _KeyCollision(ValueError):
+    """Two input keys would overwrite each other in the recorded dictionary."""
+
+
+def _recorded_keys(mapping: Mapping[object, object]) -> dict[str, str | int] | None:
+    """Map recorded names back to the original keys used for lookup and hashing."""
+    keys: dict[str, str | int] = {}
+    supported = True
+    for key in mapping:
+        if isinstance(key, str):
+            name = str.__str__(key)
+        elif isinstance(key, int) and not isinstance(key, bool):
+            name = int.__repr__(key)
+        else:
+            supported = False
+            continue
+        if name in keys:
+            raise _KeyCollision(f"Dictionary keys {keys[name]!r} and {key!r} both map to {name!r}")
+        keys[name] = key
+    return keys if supported else None
+
+
 def _inline_scalar(value: object, *, nested: bool) -> object:
     """Convert literals without confusing special values with ordinary strings."""
     if value is None:
@@ -106,14 +128,15 @@ def _inline(value: object, ancestors: tuple[int, ...]) -> object:
         if id(item) in parents:
             raise _Summarize("serialization_error")
         if isinstance(item, dict) and not issparse(item):
-            if not all(isinstance(key, str) for key in item):
+            keys = _recorded_keys(item)
+            if keys is None:
                 raise _Summarize("non_string_keys")
             # {"a":0,"b":0} costs three extra bytes per entry, plus the quoted keys.
             consume(max(1, 3 * len(item)))
-            for key in item:
-                consume(scalar_size(key))
+            for name in keys:
+                consume(scalar_size(name))
             parents = (*parents, id(item))
-            return {key: convert(child, parents, nested=True) for key, child in item.items()}
+            return {name: convert(item[key], parents, nested=True) for name, key in keys.items()}
         if isinstance(item, (np.ndarray, np.void)) and item.dtype.names is not None:
             raise _Summarize("type_policy")
         if isinstance(item, (list, tuple, np.ndarray)):
@@ -163,6 +186,8 @@ def _value_parameter(
         return {"kind": "literal", "type": name, "value": literal, **metadata}
     except _Summarize as exc:
         reason = str(exc)
+    except _KeyCollision:
+        raise
     except (ValueError, TypeError, OverflowError, RecursionError):
         reason = "serialization_error"
 
@@ -210,7 +235,8 @@ def serialize_parameters(
     """Convert the result of _bind_arguments() without inspecting files or hashing inputs.
 
     Key entities by id(dataset), files by declared argument name and hash results by
-    argument path, e.g. ("datasets", 0, "matrix"). Omit hashes when hashing is disabled.
+    original argument path, e.g. ("datasets", 0, "matrix"). Integer dictionary keys
+    become strings only in the recorded value. Omit hashes when hashing is disabled.
     """
     references = entities or {}
     sources = files or {}
@@ -241,10 +267,11 @@ def serialize_parameters(
             elif isinstance(value, np.ndarray) and value.ndim == 0:
                 items = [value[()]]
             if isinstance(items, dict):
-                if not all(isinstance(key, str) for key in items):
-                    raise ValueError(f"Expected string keys for collection at {path!r}")
+                keys = _recorded_keys(items)
+                if keys is None:
+                    raise ValueError(f"Expected str or int keys for collection at {path!r}")
                 children = {
-                    key: convert(item, (*path, key), ancestors) for key, item in items.items()
+                    name: convert(items[key], (*path, key), ancestors) for name, key in keys.items()
                 }
                 return {"kind": "collection", "type": _type_name(value), "value": children}
             if isinstance(items, (list, tuple, np.ndarray)):
