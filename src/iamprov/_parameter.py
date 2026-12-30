@@ -201,8 +201,12 @@ def _value_parameter(
 
 
 def iter_datasets(value: object, ancestors: tuple[int, ...] = ()) -> Iterator[object]:
-    """Skip cycles on this path while preserving repeated roles on other paths."""
-    if id(value) in ancestors:
+    """Visit each container once per search. Parameter roles are recorded separately."""
+    return _iter_datasets(value, dict.fromkeys(ancestors))
+
+
+def _iter_datasets(value: object, visited: dict[int, object]) -> Iterator[object]:
+    if id(value) in visited:
         return
     if is_dataset(value):
         yield value
@@ -220,9 +224,10 @@ def iter_datasets(value: object, ancestors: tuple[int, ...] = ()) -> Iterator[ob
     else:
         return
 
-    ancestors = (*ancestors, id(value))
+    # Keep temporary NumPy row views alive so later rows cannot reuse their IDs.
+    visited[id(value)] = value
     for child in children:
-        yield from iter_datasets(child, ancestors)
+        yield from _iter_datasets(child, visited)
 
 
 def serialize_parameters(

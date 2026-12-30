@@ -1,6 +1,7 @@
 """Check conversion of bound arguments to provenance parameters."""
 
 import json
+from collections.abc import Iterator
 from enum import Enum
 from typing import Any
 
@@ -13,7 +14,7 @@ from scipy.sparse import csr_matrix
 import iamprov as pv
 from iamprov import validate_structure
 from iamprov._lineage import EntityReference
-from iamprov._parameter import FileMetadata, serialize_parameters
+from iamprov._parameter import FileMetadata, iter_datasets, serialize_parameters
 
 
 def test_parameter_map(history: dict[str, Any]) -> None:
@@ -454,6 +455,31 @@ def test_cyclic_arguments(container: str) -> None:
     assert "value" not in parameter
 
 
+def test_dataset_discovery_visits_shared_containers_once() -> None:
+    class CountingList(list[object]):
+        visits = 0
+
+        def __iter__(self) -> Iterator[object]:
+            CountingList.visits += 1
+            return super().__iter__()
+
+    shared = CountingList()
+    for _ in range(10):
+        shared = CountingList([shared, shared])
+
+    assert list(iter_datasets(shared)) == []
+    assert CountingList.visits == 11
+
+
+def test_dataset_discovery_preserves_structured_rows() -> None:
+    rows = np.empty(4, dtype=[("sample", object)])
+    samples = [AnnData(shape=(1, 1)) for _ in rows]
+    for index, sample in enumerate(samples):
+        rows["sample"][index] = sample
+
+    assert list(iter_datasets(rows)) == samples
+
+
 def test_cyclic_collection() -> None:
     data = AnnData(shape=(3, 4))
     shared = [data]
@@ -462,6 +488,7 @@ def test_cyclic_collection() -> None:
     inputs["left"] = inputs["right"] = shared
     reference: EntityReference = {"entity_id": "E1", "continuity": "initial"}
 
+    assert list(iter_datasets(inputs)) == [data]
     parameters: dict[str, Any] = serialize_parameters(
         {"inputs": inputs}, entities={id(data): reference}
     )
