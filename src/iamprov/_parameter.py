@@ -2,7 +2,7 @@
 
 import json
 import math
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Mapping
 from typing import NotRequired, TypedDict
 
 import numpy as np
@@ -10,7 +10,7 @@ from anndata import AnnData
 from pandas import DataFrame, Series
 from scipy.sparse import issparse
 
-from ._dataset import is_dataset
+from ._dataset import is_dataset, iter_datasets
 from ._lineage import EntityReference
 
 _INLINE_LIMIT = 10 * 1024
@@ -198,36 +198,6 @@ def _value_parameter(
         "hash": dict(hash_result),
         **metadata,
     }
-
-
-def iter_datasets(value: object, ancestors: tuple[int, ...] = ()) -> Iterator[object]:
-    """Visit each container once per search. Parameter roles are recorded separately."""
-    return _iter_datasets(value, dict.fromkeys(ancestors))
-
-
-def _iter_datasets(value: object, visited: dict[int, object]) -> Iterator[object]:
-    if id(value) in visited:
-        return
-    if is_dataset(value):
-        yield value
-        return
-
-    children: Iterable[object]
-    if isinstance(value, dict) and not issparse(value):
-        children = value.values()
-    elif isinstance(value, (list, tuple)):
-        children = value
-    elif isinstance(value, np.ndarray) and value.dtype.hasobject:
-        children = value.flat
-    elif isinstance(value, np.void) and value.dtype.hasobject and value.dtype.names:
-        children = (value[key] for key in value.dtype.names)
-    else:
-        return
-
-    # Keep temporary NumPy row views alive so later rows cannot reuse their IDs.
-    visited[id(value)] = value
-    for child in children:
-        yield from _iter_datasets(child, visited)
 
 
 def serialize_parameters(

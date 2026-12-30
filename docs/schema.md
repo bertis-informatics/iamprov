@@ -46,8 +46,9 @@ from inspect import signature
 from anndata import AnnData
 
 from iamprov._activity import _bind_arguments
+from iamprov._dataset import iter_datasets
 from iamprov._lineage import resolve_input_entities
-from iamprov._parameter import iter_datasets, serialize_parameters
+from iamprov._parameter import serialize_parameters
 
 
 def normalize(adata, method="quantile"): ...

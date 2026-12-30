@@ -5,8 +5,9 @@ from contextvars import ContextVar
 from functools import wraps
 from inspect import Parameter, Signature, signature
 
-from ._lineage import resolve_input_entities
-from ._parameter import iter_datasets, serialize_parameters
+from ._dataset import iter_datasets
+from ._lineage import resolve_input_entities, resolve_output_entities
+from ._parameter import serialize_parameters
 
 _in_activity: ContextVar[bool] = ContextVar("iamprov_in_activity", default=False)
 
@@ -28,7 +29,7 @@ def _bind_arguments(sig: Signature, /, *args: object, **kwargs: object) -> dict[
 def activity[**P, R]() -> Callable[[Callable[P, R]], Callable[P, R]]:
     """Capture the outermost call while a decorated function runs.
 
-    Input entities and parameters are transient until history storage is available.
+    Entities and parameters are transient until history storage is available.
     """
 
     def decorate(function: Callable[P, R]) -> Callable[P, R]:
@@ -44,7 +45,9 @@ def activity[**P, R]() -> Callable[[Callable[P, R]], Callable[P, R]]:
                 arguments = _bind_arguments(sig, *args, **kwargs)
                 _, references = resolve_input_entities(iter_datasets(arguments))
                 serialize_parameters(arguments, entities=references)
-                return function(*args, **kwargs)
+                result = function(*args, **kwargs)
+                resolve_output_entities(result)
+                return result
             finally:
                 _in_activity.reset(token)
 
