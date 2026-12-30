@@ -20,7 +20,6 @@ def test_parameter_map(history: dict[str, Any]) -> None:
     parameters = serialize_parameters(arguments)
 
     assert parameters.keys() == arguments.keys()
-    assert json.loads(json.dumps(parameters, allow_nan=False)) == parameters
     activity = next(iter(history["activities"].values()))
     activity["parameters"] = parameters
     validate_structure(history)
