@@ -33,6 +33,54 @@ Omit unavailable optional fields. A literal parameter always has a `value`,
 which may be JSON null. Treat all nested data inside a literal as opaque.
 Only descend into parameters with `kind: collection` when looking for input states.
 
+## Converting bound arguments
+
+The decorator binds the arguments of the outermost call, resolves each input
+dataset once and converts the bound arguments to a dictionary for
+`Activity.parameters`. You can inspect the result with the internal functions
+below.
+
+```python
+from inspect import signature
+
+from anndata import AnnData
+
+from iamprov._activity import _bind_arguments
+from iamprov._lineage import resolve_input_entities
+from iamprov._parameter import iter_datasets, serialize_parameters
+
+
+def normalize(adata, method="quantile"): ...
+
+
+adata = AnnData(shape=(3, 4))
+arguments = _bind_arguments(signature(normalize), adata)
+entities, references = resolve_input_entities(iter_datasets(arguments))
+parameters = serialize_parameters(arguments, entities=references)
+print(parameters)
+```
+
+The decorator currently supplies no prior heads, so each distinct dataset
+starts with `initial` continuity. To reuse an existing head, pass
+`prior_heads={id(adata): head}` to `resolve_input_entities()`. With hashing
+disabled, this gives the input `unverified` continuity. Python object IDs are
+lookup keys for this call only. Repeated roles share the same entity ID and
+continuity, including inside collections. A missing reference in
+`serialize_parameters()` raises `ValueError` with the argument path.
+
+Pass `files` to `serialize_parameters()` by argument name and `hashes` by path.
+Use `("path",)` for a file or `("inputs", 0, "matrix")` for a nested summary.
+A path string stays a literal unless declared in `files`. Omitted hash results
+default to `{"status": "disabled"}`.
+
+The [conversion rules](https://github.com/bertis-informatics/iamprov/issues/10#user-content-iamprov-serialization)
+limit each eligible literal to 10 KiB of compact UTF-8 JSON. The converter
+measures the value alone and keeps the result as Python data. Once the value
+is known to exceed the limit, conversion stops with `size_limit_exceeded`.
+For example, in `[np.zeros(5120), np.inf]` the array alone exceeds the limit.
+Reversing the order gives `non_json_serializable` because conversion reaches
+the infinity first.
+
 ## Validation and limitations
 
 The LinkML model defines fields, types, cardinalities and conditional presence.

@@ -1,0 +1,243 @@
+"""Convert bound Python arguments to the parameter map of an Activity."""
+
+import json
+import math
+from collections.abc import Iterator, Mapping
+from typing import NotRequired, TypedDict
+
+import numpy as np
+from anndata import AnnData
+from pandas import DataFrame, Series
+from scipy.sparse import issparse
+
+from ._dataset import is_dataset
+from ._lineage import EntityReference
+
+_INLINE_LIMIT = 10 * 1024
+
+type Parameter = dict[str, object]
+type ArgumentPath = tuple[str | int, ...]
+
+
+class FileMetadata(TypedDict):
+    path: str
+    is_directory: bool
+    size_bytes: NotRequired[int]
+
+
+def _type_name(value: object) -> str:
+    cls = type(value)
+    if isinstance(value, DataFrame):
+        return "pandas.DataFrame"
+    if isinstance(value, Series):
+        return "pandas.Series"
+    if issparse(value):
+        return f"scipy.sparse.{cls.__name__}"
+    return f"{cls.__module__}.{cls.__qualname__}"
+
+
+def _metadata(value: object) -> Parameter:
+    # SciPy DOK matrices and arrays also inherit from dict.
+    if isinstance(value, (list, tuple, dict)) and not issparse(value):
+        return {"shape": [len(value)]}
+    fields: Parameter = {}
+    shape = getattr(value, "shape", None)
+    if shape is not None and not isinstance(value, str):
+        fields["shape"] = [int(size) for size in shape]
+    # A DataFrame may have a column named "dtype", but has no single dtype.
+    if not isinstance(value, DataFrame):
+        dtype = getattr(value, "dtype", None)
+        if dtype is not None:
+            fields["dtype"] = str(dtype)
+    return fields
+
+
+class _Summarize(Exception):
+    """A value cannot be represented inline for the given ParameterReason."""
+
+
+def _inline_scalar(value: object, *, nested: bool) -> object:
+    """Convert literals without confusing special values with ordinary strings."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        # A str-based Enum can override __str__ with its display name.
+        return str.__str__(value)
+    if isinstance(value, (complex, np.complexfloating, np.datetime64, np.timedelta64)):
+        if nested:
+            raise _Summarize("non_json_serializable")
+        return str(value)
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    if isinstance(value, (int, np.integer)):
+        return int(value)
+    if isinstance(value, (float, np.floating)):
+        number = float(value)
+        if math.isfinite(number):
+            return number
+        if nested:
+            raise _Summarize("non_json_serializable")
+        if math.isnan(number):
+            return "NaN"
+        return "Infinity" if number > 0 else "-Infinity"
+    raise _Summarize("non_json_serializable")
+
+
+def _inline(value: object) -> object:
+    """Count compact JSON bytes while converting, stopping at the first summary reason."""
+    # Reserve one byte (a JSON zero) for each value, starting with the root.
+    # Each conversion charges only the extra bytes beyond that reservation.
+    remaining = _INLINE_LIMIT - 1
+
+    def consume(size: int) -> None:
+        nonlocal remaining
+        remaining -= size
+        if remaining < 0:
+            raise _Summarize("size_limit_exceeded")
+
+    def scalar_size(scalar: object) -> int:
+        # Each character needs at least one byte, plus the two JSON quotes.
+        if isinstance(scalar, str) and len(scalar) + 1 > remaining:
+            raise _Summarize("size_limit_exceeded")
+        encoded = json.dumps(scalar, ensure_ascii=False, allow_nan=False)
+        return len(encoded.encode("utf-8"))
+
+    def convert(item: object, *, nested: bool) -> object:
+        if isinstance(item, dict) and not issparse(item):
+            if not all(isinstance(key, str) for key in item):
+                raise _Summarize("non_string_keys")
+            # {"a":0,"b":0} costs three extra bytes per entry, plus the quoted keys.
+            consume(max(1, 3 * len(item)))
+            for key in item:
+                consume(scalar_size(key))
+            return {key: convert(child, nested=True) for key, child in item.items()}
+        if isinstance(item, (np.ndarray, np.void)) and item.dtype.names is not None:
+            raise _Summarize("type_policy")
+        if isinstance(item, (list, tuple, np.ndarray)):
+            if isinstance(item, np.ndarray):
+                nested = nested or item.dtype.hasobject
+                if item.ndim == 0:
+                    return convert(item[()], nested=nested)
+                # Even a flat array of single digits needs brackets and commas.
+                if 2 * item.size > remaining:
+                    raise _Summarize("size_limit_exceeded")
+            else:
+                nested = True
+            # [0,0] costs two extra bytes per child. Empty brackets cost one extra byte.
+            consume(max(1, 2 * len(item)))
+            return [convert(child, nested=nested) for child in item]
+        scalar = _inline_scalar(item, nested=nested)
+        consume(scalar_size(scalar) - 1)
+        return scalar
+
+    return convert(value, nested=False)
+
+
+def _value_parameter(value: object, hash_result: Mapping[str, object]) -> Parameter:
+    name = _type_name(value)
+    summarize = isinstance(value, (DataFrame, Series)) or issparse(value)
+    if (
+        not summarize
+        and value is not None
+        and not isinstance(
+            value, (str, int, float, complex, list, tuple, dict, np.generic, np.ndarray)
+        )
+    ):
+        return {"kind": "unsupported", "type": name, "reason": "unsupported_type"}
+
+    try:
+        metadata = _metadata(value)
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return {"kind": "unsupported", "type": name, "reason": "serialization_error"}
+
+    try:
+        if summarize:
+            raise _Summarize("type_policy")
+        literal = _inline(value)
+        return {"kind": "literal", "type": name, "value": literal, **metadata}
+    except _Summarize as exc:
+        reason = str(exc)
+    except (ValueError, TypeError, OverflowError, RecursionError):
+        reason = "serialization_error"
+
+    return {
+        "kind": "summary",
+        "type": name,
+        "reason": reason,
+        "hash": dict(hash_result),
+        **metadata,
+    }
+
+
+def iter_datasets(value: object) -> Iterator[object]:
+    """Find dataset objects in bound arguments before applying literal policies."""
+    if is_dataset(value):
+        yield value
+    elif isinstance(value, dict) and not issparse(value):
+        for item in value.values():
+            yield from iter_datasets(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from iter_datasets(item)
+    elif isinstance(value, np.ndarray) and value.dtype.hasobject:
+        for item in value.flat:
+            yield from iter_datasets(item)
+    elif isinstance(value, np.void) and value.dtype.hasobject and value.dtype.names:
+        for key in value.dtype.names:
+            yield from iter_datasets(value[key])
+
+
+def serialize_parameters(
+    arguments: Mapping[str, object],
+    *,
+    entities: Mapping[int, EntityReference] | None = None,
+    files: Mapping[str, FileMetadata] | None = None,
+    hashes: Mapping[ArgumentPath, Mapping[str, object]] | None = None,
+) -> dict[str, Parameter]:
+    """Convert the result of _bind_arguments() without inspecting files or hashing inputs.
+
+    Key entities by id(dataset), files by declared argument name and hash results by
+    argument path, e.g. ("datasets", 0, "matrix"). Omit hashes when hashing is disabled.
+    """
+    references = entities or {}
+    sources = files or {}
+    results = hashes or {}
+
+    def convert(value: object, path: ArgumentPath, source: FileMetadata | None = None) -> Parameter:
+        if is_dataset(value):
+            reference = references.get(id(value))
+            if reference is None:
+                raise ValueError(f"Missing entity reference for {path!r}")
+            return {
+                "kind": "entity",
+                "type": "anndata.AnnData" if isinstance(value, AnnData) else "mudata.MuData",
+                "entity_id": reference["entity_id"],
+                "continuity": reference["continuity"],
+            }
+
+        if next(iter_datasets(value), None) is not None:
+            items = value
+            if isinstance(value, np.void) and value.dtype.names:
+                items = {key: value[key] for key in value.dtype.names}
+            elif isinstance(value, np.ndarray) and value.ndim == 0:
+                items = [value[()]]
+            if isinstance(items, dict):
+                if not all(isinstance(key, str) for key in items):
+                    raise ValueError(f"Expected string keys for collection at {path!r}")
+                children = {key: convert(item, (*path, key)) for key, item in items.items()}
+                return {"kind": "collection", "type": _type_name(value), "value": children}
+            if isinstance(items, (list, tuple, np.ndarray)):
+                elements = [convert(item, (*path, i)) for i, item in enumerate(items)]
+                return {"kind": "collection", "type": _type_name(value), "value": elements}
+
+        hash_result = results.get(path, {"status": "disabled"})
+        if source is not None:
+            return {
+                "kind": "file",
+                "type": _type_name(value),
+                "file": dict(source),
+                "hash": dict(hash_result),
+            }
+        return _value_parameter(value, hash_result)
+
+    return {name: convert(value, (name,), sources.get(name)) for name, value in arguments.items()}

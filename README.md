@@ -5,10 +5,12 @@ Automatic recording and dataset storage are still under development.
 
 ## Decorate a function
 
-`@pv.activity()` tracks the outermost decorated call while a synchronous function
-runs. It binds arguments, including defaults, and preserves the function's
-return value and exceptions. Nested helpers run normally. Call state is cleared
-on return or failure. No records are written to `.uns` yet.
+`@pv.activity()` tracks the outermost decorated call to a synchronous function.
+Before the function runs, it binds arguments, applies defaults and converts the
+inputs to [provenance parameters](docs/schema.md#converting-bound-arguments).
+Nested helpers run normally. The decorator preserves the function's return value
+and exceptions and clears call state on return or failure. Input records are
+temporary. No records are written to `.uns` yet.
 
 ```python
 import iamprov as pv
