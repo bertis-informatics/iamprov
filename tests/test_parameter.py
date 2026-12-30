@@ -13,8 +13,9 @@ from scipy.sparse import csr_matrix
 
 import iamprov as pv
 from iamprov import validate_structure
+from iamprov._dataset import iter_datasets
 from iamprov._lineage import EntityReference
-from iamprov._parameter import FileMetadata, iter_datasets, serialize_parameters
+from iamprov._parameter import FileMetadata, serialize_parameters
 
 
 def test_parameter_map(history: dict[str, Any]) -> None:

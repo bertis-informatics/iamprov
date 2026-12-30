@@ -8,9 +8,11 @@ Automatic recording and dataset storage are still under development.
 `@pv.activity()` tracks the outermost decorated call to a synchronous function.
 Before the function runs, it binds arguments, applies defaults and converts the
 inputs to [provenance parameters](docs/schema.md#converting-bound-arguments).
-Nested helpers run normally. The decorator preserves the function's return value
-and exceptions and clears call state on return or failure. Input records are
-temporary. No records are written to `.uns` yet.
+After a successful call, it creates one output Entity for each distinct AnnData
+or MuData object in the result, including nested results. Nested helpers run
+normally. The decorator preserves the original return value and exceptions and
+clears call state on return or failure. Records are temporary. No records are
+written to `.uns` yet.
 
 ```python
 import iamprov as pv
