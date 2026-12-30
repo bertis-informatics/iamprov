@@ -1,12 +1,18 @@
-"""Check the behavior of @pv.activity() before recording is enabled."""
+"""Check decorated calls and Activity record creation."""
 
+from copy import deepcopy
 from inspect import signature
+from typing import Any
 from unittest.mock import patch
+from uuid import UUID
 
 import pytest
+from anndata import AnnData
 
 import iamprov as pv
-from iamprov._activity import _bind_arguments, _in_activity
+from iamprov._activity import _bind_arguments, _in_activity, create_activity
+from iamprov._lineage import Outputs, resolve_output_entities
+from iamprov._parameter import ParameterMap
 
 
 def test_wrapped_function() -> None:
@@ -97,3 +103,79 @@ def test_exception_restores_call_state() -> None:
     assert not _in_activity.get()
     run(False)
     assert not _in_activity.get()
+
+
+@pytest.fixture
+def call_metadata(history: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "function_id": next(iter(history["functions"])),
+        "environment_id": next(iter(history["environments"])),
+        "runtime_id": next(iter(history["runtimes"])),
+        "started_at": "2026-12-16T08:00:00.000000Z",
+        "ended_at": "2026-12-16T08:00:00.125000Z",
+        "duration_seconds": 0.1249,
+    }
+
+
+def test_activity_schema(history: dict[str, Any], call_metadata: dict[str, Any]) -> None:
+    entities, outputs = resolve_output_entities(AnnData(shape=(3, 4)))
+
+    record = create_activity({}, outputs, **call_metadata)
+
+    assert record is not None
+    assert record["function_id"] == call_metadata["function_id"]
+    assert record["environment_id"] == call_metadata["environment_id"]
+    assert record["runtime_id"] == call_metadata["runtime_id"]
+    assert record["outputs"] == {"returned": list(entities)}
+    history["entities"].update(entities)
+    history["activities"][record["id"]] = record
+    pv.validate_structure(history)
+
+
+def test_distinct_activity_ids(call_metadata: dict[str, Any]) -> None:
+    _, outputs = resolve_output_entities(AnnData(shape=(3, 4)))
+
+    first = create_activity({}, outputs, **call_metadata)
+    second = create_activity({}, outputs, **call_metadata)
+
+    assert first is not None and second is not None
+    assert UUID(first["id"]).version == UUID(second["id"]).version == 4
+    assert first["id"] != second["id"]
+
+
+def test_activity_parameters(call_metadata: dict[str, Any]) -> None:
+    parameters: ParameterMap = {
+        "method": {"kind": "literal", "type": "builtins.str", "value": "mean"}
+    }
+
+    record = create_activity(deepcopy(parameters), {"returned": ["E1"]}, **call_metadata)
+
+    assert record is not None
+    assert record["parameters"] == parameters
+
+
+def test_activity_output_roles(call_metadata: dict[str, Any]) -> None:
+    outputs: Outputs = {"returned": ["E1"], "mutated": {"adata": {"entity_id": "E1"}}}
+
+    record = create_activity({}, deepcopy(outputs), **call_metadata)
+
+    assert record is not None
+    assert record["outputs"] == outputs
+
+
+def test_activity_timing(call_metadata: dict[str, Any]) -> None:
+    _, outputs = resolve_output_entities(AnnData(shape=(3, 4)))
+
+    record = create_activity({}, outputs, **call_metadata)
+
+    assert record is not None
+    assert record["started_at"] == call_metadata["started_at"]
+    assert record["ended_at"] == call_metadata["ended_at"]
+    assert record["duration_seconds"] == call_metadata["duration_seconds"]
+    assert record["hash_duration_seconds"] == 0.0
+
+
+def test_no_activity_without_outputs(call_metadata: dict[str, Any]) -> None:
+    _, outputs = resolve_output_entities(None)
+
+    assert create_activity({}, outputs, **call_metadata) is None

@@ -1,15 +1,63 @@
-"""Call handling for the activity decorator."""
+"""Handle decorated calls and create Activity records."""
 
 from collections.abc import Callable
 from contextvars import ContextVar
 from functools import wraps
 from inspect import Parameter, Signature, signature
+from typing import TypedDict
+from uuid import uuid4
 
 from ._dataset import iter_datasets
-from ._lineage import resolve_input_entities, resolve_output_entities
-from ._parameter import serialize_parameters
+from ._lineage import Outputs, resolve_input_entities, resolve_output_entities
+from ._parameter import ParameterMap, serialize_parameters
 
 _in_activity: ContextVar[bool] = ContextVar("iamprov_in_activity", default=False)
+
+
+class Activity(TypedDict):
+    id: str
+    function_id: str
+    environment_id: str
+    runtime_id: str
+    parameters: ParameterMap
+    outputs: Outputs
+    started_at: str
+    ended_at: str
+    duration_seconds: float
+    hash_duration_seconds: float
+
+
+def create_activity(
+    parameters: ParameterMap,
+    outputs: Outputs,
+    *,
+    function_id: str,
+    environment_id: str,
+    runtime_id: str,
+    started_at: str,
+    ended_at: str,
+    duration_seconds: float,
+) -> Activity | None:
+    """Build a record for a successful outermost call with at least one output.
+
+    Supply UTC timestamps and the independently measured function duration.
+    Data hashing is disabled.
+    """
+    if not outputs.get("returned") and not outputs.get("mutated"):
+        return None
+
+    return {
+        "id": str(uuid4()),
+        "function_id": function_id,
+        "environment_id": environment_id,
+        "runtime_id": runtime_id,
+        "parameters": parameters,
+        "outputs": outputs,
+        "started_at": started_at,
+        "ended_at": ended_at,
+        "duration_seconds": duration_seconds,
+        "hash_duration_seconds": 0.0,
+    }
 
 
 def _argument_name(parameter: Parameter) -> str:
