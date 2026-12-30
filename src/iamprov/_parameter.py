@@ -2,7 +2,7 @@
 
 import json
 import math
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from typing import NotRequired, TypedDict
 
 import numpy as np
@@ -83,7 +83,7 @@ def _inline_scalar(value: object, *, nested: bool) -> object:
     raise _Summarize("non_json_serializable")
 
 
-def _inline(value: object) -> object:
+def _inline(value: object, ancestors: tuple[int, ...]) -> object:
     """Count compact JSON bytes while converting, stopping at the first summary reason."""
     # Reserve one byte (a JSON zero) for each value, starting with the root.
     # Each conversion charges only the extra bytes beyond that reservation.
@@ -102,7 +102,9 @@ def _inline(value: object) -> object:
         encoded = json.dumps(scalar, ensure_ascii=False, allow_nan=False)
         return len(encoded.encode("utf-8"))
 
-    def convert(item: object, *, nested: bool) -> object:
+    def convert(item: object, parents: tuple[int, ...], *, nested: bool) -> object:
+        if id(item) in parents:
+            raise _Summarize("serialization_error")
         if isinstance(item, dict) and not issparse(item):
             if not all(isinstance(key, str) for key in item):
                 raise _Summarize("non_string_keys")
@@ -110,14 +112,16 @@ def _inline(value: object) -> object:
             consume(max(1, 3 * len(item)))
             for key in item:
                 consume(scalar_size(key))
-            return {key: convert(child, nested=True) for key, child in item.items()}
+            parents = (*parents, id(item))
+            return {key: convert(child, parents, nested=True) for key, child in item.items()}
         if isinstance(item, (np.ndarray, np.void)) and item.dtype.names is not None:
             raise _Summarize("type_policy")
         if isinstance(item, (list, tuple, np.ndarray)):
+            parents = (*parents, id(item))
             if isinstance(item, np.ndarray):
                 nested = nested or item.dtype.hasobject
                 if item.ndim == 0:
-                    return convert(item[()], nested=nested)
+                    return convert(item[()], parents, nested=nested)
                 # Even a flat array of single digits needs brackets and commas.
                 if 2 * item.size > remaining:
                     raise _Summarize("size_limit_exceeded")
@@ -125,15 +129,17 @@ def _inline(value: object) -> object:
                 nested = True
             # [0,0] costs two extra bytes per child. Empty brackets cost one extra byte.
             consume(max(1, 2 * len(item)))
-            return [convert(child, nested=nested) for child in item]
+            return [convert(child, parents, nested=nested) for child in item]
         scalar = _inline_scalar(item, nested=nested)
         consume(scalar_size(scalar) - 1)
         return scalar
 
-    return convert(value, nested=False)
+    return convert(value, ancestors, nested=False)
 
 
-def _value_parameter(value: object, hash_result: Mapping[str, object]) -> Parameter:
+def _value_parameter(
+    value: object, hash_result: Mapping[str, object], ancestors: tuple[int, ...]
+) -> Parameter:
     name = _type_name(value)
     summarize = isinstance(value, (DataFrame, Series)) or issparse(value)
     if (
@@ -153,7 +159,7 @@ def _value_parameter(value: object, hash_result: Mapping[str, object]) -> Parame
     try:
         if summarize:
             raise _Summarize("type_policy")
-        literal = _inline(value)
+        literal = _inline(value, ancestors)
         return {"kind": "literal", "type": name, "value": literal, **metadata}
     except _Summarize as exc:
         reason = str(exc)
@@ -169,22 +175,29 @@ def _value_parameter(value: object, hash_result: Mapping[str, object]) -> Parame
     }
 
 
-def iter_datasets(value: object) -> Iterator[object]:
-    """Find dataset objects in bound arguments before applying literal policies."""
+def iter_datasets(value: object, ancestors: tuple[int, ...] = ()) -> Iterator[object]:
+    """Skip cycles on this path while preserving repeated roles on other paths."""
+    if id(value) in ancestors:
+        return
     if is_dataset(value):
         yield value
-    elif isinstance(value, dict) and not issparse(value):
-        for item in value.values():
-            yield from iter_datasets(item)
+        return
+
+    children: Iterable[object]
+    if isinstance(value, dict) and not issparse(value):
+        children = value.values()
     elif isinstance(value, (list, tuple)):
-        for item in value:
-            yield from iter_datasets(item)
+        children = value
     elif isinstance(value, np.ndarray) and value.dtype.hasobject:
-        for item in value.flat:
-            yield from iter_datasets(item)
+        children = value.flat
     elif isinstance(value, np.void) and value.dtype.hasobject and value.dtype.names:
-        for key in value.dtype.names:
-            yield from iter_datasets(value[key])
+        children = (value[key] for key in value.dtype.names)
+    else:
+        return
+
+    ancestors = (*ancestors, id(value))
+    for child in children:
+        yield from iter_datasets(child, ancestors)
 
 
 def serialize_parameters(
@@ -203,7 +216,12 @@ def serialize_parameters(
     sources = files or {}
     results = hashes or {}
 
-    def convert(value: object, path: ArgumentPath, source: FileMetadata | None = None) -> Parameter:
+    def convert(
+        value: object,
+        path: ArgumentPath,
+        ancestors: tuple[int, ...],
+        source: FileMetadata | None = None,
+    ) -> Parameter:
         if is_dataset(value):
             reference = references.get(id(value))
             if reference is None:
@@ -215,7 +233,8 @@ def serialize_parameters(
                 "continuity": reference["continuity"],
             }
 
-        if next(iter_datasets(value), None) is not None:
+        if next(iter_datasets(value, ancestors), None) is not None:
+            ancestors = (*ancestors, id(value))
             items = value
             if isinstance(value, np.void) and value.dtype.names:
                 items = {key: value[key] for key in value.dtype.names}
@@ -224,10 +243,12 @@ def serialize_parameters(
             if isinstance(items, dict):
                 if not all(isinstance(key, str) for key in items):
                     raise ValueError(f"Expected string keys for collection at {path!r}")
-                children = {key: convert(item, (*path, key)) for key, item in items.items()}
+                children = {
+                    key: convert(item, (*path, key), ancestors) for key, item in items.items()
+                }
                 return {"kind": "collection", "type": _type_name(value), "value": children}
             if isinstance(items, (list, tuple, np.ndarray)):
-                elements = [convert(item, (*path, i)) for i, item in enumerate(items)]
+                elements = [convert(item, (*path, i), ancestors) for i, item in enumerate(items)]
                 return {"kind": "collection", "type": _type_name(value), "value": elements}
 
         hash_result = results.get(path, {"status": "disabled"})
@@ -238,6 +259,8 @@ def serialize_parameters(
                 "file": dict(source),
                 "hash": dict(hash_result),
             }
-        return _value_parameter(value, hash_result)
+        return _value_parameter(value, hash_result, ancestors)
 
-    return {name: convert(value, (name,), sources.get(name)) for name, value in arguments.items()}
+    return {
+        name: convert(value, (name,), (), sources.get(name)) for name, value in arguments.items()
+    }

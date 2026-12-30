@@ -10,6 +10,7 @@ from anndata import AnnData
 from pandas import DataFrame, Series
 from scipy.sparse import csr_matrix
 
+import iamprov as pv
 from iamprov import validate_structure
 from iamprov._lineage import EntityReference
 from iamprov._parameter import FileMetadata, serialize_parameters
@@ -367,6 +368,59 @@ def test_nested_collections(container: str) -> None:
     )
     assert inputs["notes"]["kind"] == "summary"
     assert inputs["notes"]["reason"] == "size_limit_exceeded"
+
+
+@pytest.mark.parametrize(
+    "container",
+    [
+        pytest.param("list", id="cyclic-list"),
+        pytest.param("dict", id="indirect-cycle"),
+        pytest.param("array", id="cyclic-object-array"),
+    ],
+)
+def test_cyclic_arguments(container: str) -> None:
+    if container == "list":
+        items: list[object] = []
+        items.append(items)
+        value: object = items
+    elif container == "dict":
+        options: dict[str, object] = {}
+        options["items"] = [options]
+        value = options
+    else:
+        array = np.empty(1, dtype=object)
+        array[0] = array
+        value = array
+
+    @pv.activity()
+    def run(options: object) -> object:
+        return options
+
+    assert run(value) is value
+    parameter = serialize_parameters({"options": value})["options"]
+    assert parameter["kind"] == "summary"
+    assert parameter["reason"] == "serialization_error"
+    assert "value" not in parameter
+
+
+def test_cyclic_collection() -> None:
+    data = AnnData(shape=(3, 4))
+    shared = [data]
+    inputs: dict[str, object] = {}
+    inputs["self"] = inputs
+    inputs["left"] = inputs["right"] = shared
+    reference: EntityReference = {"entity_id": "E1", "continuity": "initial"}
+
+    parameters: dict[str, Any] = serialize_parameters(
+        {"inputs": inputs}, entities={id(data): reference}
+    )
+
+    assert parameters["inputs"]["kind"] == "collection"
+    children = parameters["inputs"]["value"]
+    assert children["self"]["kind"] == "summary"
+    assert children["self"]["reason"] == "serialization_error"
+    assert children["left"] == children["right"]
+    assert children["left"]["value"] == [{"kind": "entity", "type": "anndata.AnnData", **reference}]
 
 
 # Two UTF-8 bytes per letter, two for the escaped newline and two for the quotes.
